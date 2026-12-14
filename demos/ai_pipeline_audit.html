@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 驱动的防幻觉自动化经营归因与智能周报流水线</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #f4f6f9; color: #191919;
+  font-family: "Microsoft YaHei", system-ui, sans-serif; font-size: 12.5px; line-height: 1.5;
+}
+.wrap { max-width: 1520px; margin: 0 auto; padding: 16px 22px 22px; }
+.header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  border-bottom: 2px solid #0f2942; padding-bottom: 8px; margin-bottom: 14px;
+}
+.header h1 { margin: 0; font-size: 20px; color: #0f2942; }
+.header p { margin: 3px 0 0; font-size: 12px; color: #666; }
+.pill { background: #eaf3fd; color: #1757ac; font-weight: 700; font-size: 11.5px; padding: 5px 11px; border-radius: 99px; border: 1px solid #bfdbfe; }
+.arch {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px;
+}
+.stage {
+  background: #fff; border: 1px solid #cbd5e1; border-top: 3.5px solid #257de0;
+  border-radius: 8px; padding: 10px 12px;
+}
+.stage.s2 { border-top-color: #f47230; }
+.stage.s3 { border-top-color: #6a4ce2; }
+.stage.s4 { border-top-color: #00b894; }
+.stage-num { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+.stage h3 { margin: 2px 0 4px; font-size: 13.5px; color: #0f172a; }
+.stage p { margin: 0; font-size: 11.5px; color: #475569; }
+.grid-mid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 14px; margin-bottom: 14px; }
+.grid-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 15px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.card-head h2 { margin: 0; font-size: 14px; color: #0f2942; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+th { text-align: left; background: #f8fafc; padding: 6px 8px; border-bottom: 1.2px solid #cbd5e1; color: #334155; }
+td { padding: 5.5px 8px; border-bottom: 1px solid #eef2f6; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px; }
+.tag.pass { background: #e7f6ea; color: #006c10; }
+.tag.fail { background: #fdecec; color: #dc3c3d; }
+pre {
+  margin: 0; padding: 9px 11px; border-radius: 6px; background: #0f172a; color: #e2e8f0;
+  font-family: Consolas, monospace; font-size: 11px; line-height: 1.4;
+}
+.report-box {
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 11px 13px;
+  font-size: 12.2px; line-height: 1.7; color: #1e293b;
+}
+.tok-ok {
+  background: #e7f6ea; color: #006c10; font-weight: 700; padding: 1px 4px; border-radius: 3px;
+}
+.tok-ok small { font-size: 9.5px; margin-left: 2px; opacity: 0.8; }
+.tok-bad {
+  background: #fdecec; color: #dc3c3d; font-weight: 700; padding: 1px 4px; border-radius: 3px;
+  border: 1px dashed #dc3c3d;
+}
+.tok-bad small { font-size: 9.5px; margin-left: 2px; }
+.metrics-strip {
+  display: flex; gap: 16px; margin-top: 8px; font-size: 11.5px; color: #475569;
+}
+.metrics-strip b { color: #0f172a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>AI 驱动的自动化经营异动归因与“防幻觉”智能周报流水线</h1>
+      <p>核心工程理念：计算归确定性 SQL/Python，表达归大模型，发布前由自动化数字溯源门禁一票否决（端到端耗时 119.8 ms）</p>
+    </div>
+    <span class="pill">2026 AI + Data 混合工程实践 · 100% 数值溯源</span>
+  </div>
+
+  <div class="arch">
+    <div class="stage">
+      <div class="stage-num">Stage 1 · Deterministic SQL</div>
+      <h3>DuckDB 确定性计算 + 质检</h3>
+      <p>全量底层交易明细先跑 4 项硬性门禁（空值/守恒/对称/主键），任一 FAIL 即阻断下游。</p>
+    </div>
+    <div class="stage s2">
+      <div class="stage-num">Stage 2 · Fact Grounding</div>
+      <h3>冻结结构化事实包 JSON</h3>
+      <p>为 14 个核心 KPI/利润桥指标分配唯一编号（M01–M14），严禁 LLM 自行做加减乘除。</p>
+    </div>
+    <div class="stage s3">
+      <div class="stage-num">Stage 3 · Controlled LLM</div>
+      <h3>受控管理层周报生成</h3>
+      <p>Prompt 强制限定仅引用事实包中的已核验结论，按“总盘→老店→费用桥→预警”输出。</p>
+    </div>
+    <div class="stage s4">
+      <div class="stage-num">Stage 4 · Zero-Hallucination Gate</div>
+      <h3>自动化数字回查门禁</h3>
+      <p>正则抽取报告内每个数字逐一比对源事实包（容差 ≤0.05），命中 100% 才允许自动推送。</p>
+    </div>
+  </div>
+
+  <div class="grid-mid">
+    <div class="card">
+      <div class="card-head">
+        <h2>Stage 1：发布前数据质量硬门禁实跑结果</h2>
+        <span class="tag pass">4 / 4 PASS</span>
+      </div>
+      <table>
+        <thead><tr><th>自动化质检规则</th><th class="num">异常行数</th><th>状态</th></tr></thead>
+        <tbody><tr><td>1_营收字段无空值且为正</td><td class='num'>0</td><td><span class='tag pass'>PASS</span></td></tr><tr><td>2_利润表加减严格守恒(|净利-(毛利-四费)|&lt;=0.05)</td><td class='num'>0</td><td><span class='tag pass'>PASS</span></td></tr><tr><td>3_可比老店同期与当期周数对称(均12周)</td><td class='num'>0</td><td><span class='tag pass'>PASS</span></td></tr><tr><td>4_门店主键无重复(period+week+store_id)</td><td class='num'>0</td><td><span class='tag pass'>PASS</span></td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Stage 2：冻结结构化事实包（verified_facts.json 节选）</h2>
+        <span class="tag pass">Schema Locked</span>
+      </div>
+      <pre>{
+  &quot;M01_total_rev_wan&quot;: 19144.0,
+  &quot;M02_total_rev_yoy_pct&quot;: 23.8,
+  &quot;M03_new_store_rev_wan&quot;: 4257.3,
+  &quot;M04_sss_rev_wan&quot;: 14886.7,
+  &quot;M05_sss_rev_yoy_pct&quot;: -3.8,
+  &quot;M06_sss_np_wan&quot;: 2903.1,
+  &quot;M07_sss_np_yoy_pct&quot;: -22.4,
+  &quot;M08_bridge_gp_wan&quot;: -340.0
+}</pre>
+    </div>
+  </div>
+
+  <div class="grid-cmp">
+    <div class="card">
+      <div class="card-head">
+        <h2>对照组：Naive AI 周报（未绑定事实包）</h2>
+        <span class="tag fail">门禁拦截：BLOCKED</span>
+      </div>
+      <div class="report-box">本季总盘营收 <span class="tok-ok">19144.0<small>[M01]</small></span> 万元，同比大涨 <span class="tok-ok">+23.8%<small>[M02]</small></span>；其中 48 家老店营收同步增长 <span class="tok-bad">+12.6%<small>[幻觉拦截!]</small></span>（张冠李戴），实现净利 <span class="tok-ok">2903.1<small>[M06]</small></span> 万元（同比 <span class="tok-bad">-15.0%<small>[幻觉拦截!]</small></span>）。毛利规模变动 <span class="tok-ok">-340.0<small>[M08]</small></span> 万元，营销费用侵蚀 <span class="tok-bad">-312.5<small>[幻觉拦截!]</small></span> 万元，整体经营表现稳健，建议继续扩大促销预算 <span class="tok-bad">25%<small>[幻觉拦截!]</small></span>。</div>
+      <div class="metrics-strip">
+        <span>抽取数值：<b>8 处</b></span>
+        <span>精准溯源：<b>4 处</b></span>
+        <span style="color:#dc3c3d">拦截幻觉：<b>4 处</b>（准确率 50.0%）</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>本方案：Grounded AI 周报（事实绑定 + 门禁放行）</h2>
+        <span class="tag pass">校验放行：APPROVED</span>
+      </div>
+      <div class="report-box">本季总盘营收 <span class="tok-ok">19144.0<small>[M01]</small></span> 万元（同比 <span class="tok-ok">+23.8%<small>[M02]</small></span>），但增长完全由 20 家新店（贡献 <span class="tok-ok">4257.3<small>[M03]</small></span> 万元）拉动；48 家可比老店（SSS）营收 <span class="tok-ok">14886.7<small>[M04]</small></span> 万元（同比 <span class="tok-ok">-3.8%<small>[M05]</small></span>），老店净利 <span class="tok-ok">2903.1<small>[M06]</small></span> 万元（同比 <span class="tok-ok">-22.4%<small>[M07]</small></span>）。利润桥证实核心侵蚀来自毛利下滑（<span class="tok-ok">-340.0<small>[M08]</small></span> 万元）、营销费用扩大（<span class="tok-ok">-285.7<small>[M09]</small></span> 万元，费率由 <span class="tok-ok">7.2%<small>[M11]</small></span> 升至 <span class="tok-ok">9.4%<small>[M12]</small></span>）及租金刚性上涨（<span class="tok-ok">-77.8<small>[M10]</small></span> 万元）。头号预警门店为 华北新一16号店（净利变动 <span class="tok-ok">-34.1<small>[M14]</small></span> 万元），建议优先逐店排查。</div>
+      <div class="metrics-strip">
+        <span>抽取数值：<b>13 处</b></span>
+        <span style="color:#006c10">精准溯源：<b>13 / 13（100%）</b></span>
+        <span style="color:#006c10">数值幻觉：<b>0 处</b>（允许推送飞书/企微）</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

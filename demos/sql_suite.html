@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>生产级 SQL 高阶分析与数据质量核验套件</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #f4f6f9; color: #191919;
+  font-family: "Microsoft YaHei", system-ui, sans-serif; font-size: 12px;
+}
+.wrap { max-width: 1520px; margin: 0 auto; padding: 16px 20px 20px; }
+.head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  border-bottom: 2px solid #0f2942; padding-bottom: 8px; margin-bottom: 12px;
+}
+.head h1 { margin: 0; font-size: 20px; color: #0f2942; }
+.head span { font-size: 12px; color: #475569; background: #eaf3fd; padding: 4px 10px; border-radius: 99px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card {
+  background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px;
+}
+.card h2 { margin: 0 0 7px; font-size: 13.5px; color: #0f2942; }
+pre {
+  margin: 0 0 7px; padding: 7px 10px; border-radius: 6px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: Consolas, "Courier New", monospace; font-size: 9.6px;
+  line-height: 1.32; overflow: hidden; white-space: pre-wrap;
+}
+.kw { color: #60a5fa; font-weight: 700; }
+.res-label { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 11px; }
+th { background: #f1f5f9; color: #1e293b; text-align: left; padding: 5px 7px; border-bottom: 1.2px solid #cbd5e1; }
+td { padding: 4.5px 7px; border-bottom: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
+td.pass { color: #006c10; background: #e7f6ea; font-weight: 700; }
+td.fail { color: #dc3c3d; background: #fdecec; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>生产级 SQL 高阶业务分析与数据质量核验套件（DuckDB 实跑校验）</h1>
+    <span>含防 JOIN 膨胀 · 窗口连续活跃 · Cohort LTV · GMV 贡献度 · 发布前自动化质检</span>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>场景 1：防多表 1:N JOIN 金额膨胀（错误直连 vs 两级预聚合）</h2>
+      <pre>-- 痛点：订单主表(1行/单) 直接 <span class="kw">JOIN</span> 订单明细(N行/单) 再 <span class="kw">JOIN</span> 广告日报，会导致订单金额重复倍增
+<span class="kw">WITH</span> bad_direct_join <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        o.store_id,
+        SUM(o.order_amount) <span class="kw">AS</span> inflated_order_amt
+    <span class="kw">FROM</span> dwd_orders o
+    <span class="kw">LEFT <span class="kw">JOIN</span></span> dwd_order_items i <span class="kw">ON</span> o.order_id = i.order_id
+    <span class="kw">LEFT <span class="kw">JOIN</span></span> dwd_ad_daily a <span class="kw">ON</span> o.store_id = a.store_id <span class="kw">AND</span> o.order_date = a.dt
+    <span class="kw">GROUP BY</span> o.store_id
+),
+order_agg <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> store_id, COUNT(<span class="kw">DISTINCT</span> order_id) <span class="kw">AS</span> orders, SUM(order_amount) <span class="kw">AS</span> true_order_amt
+    <span class="kw">FROM</span> dwd_orders
+    <span class="kw">GROUP BY</span> store_id
+),
+ad_agg <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> store_id, SUM(ad_spend) <span class="kw">AS</span> total_ad_spend, SUM(ad_sales) <span class="kw">AS</span> total_ad_sales
+    <span class="kw">FROM</span> dwd_ad_daily
+    <span class="kw">GROUP BY</span> store_id
+)
+<span class="kw">SELECT</span>
+    o.store_id,
+    o.orders,
+    ROUND(o.true_order_amt, 2) <span class="kw">AS</span> true_gmv,
+    ROUND(b.inflated_order_amt, 2) <span class="kw">AS</span> wrong_join_gmv,
+    ROUND(b.inflated_order_amt / NULLIF(o.true_order_amt, 0), 2) <span class="kw">AS</span> inflation_ratio,
+    ROUND(a.total_ad_spend / NULLIF(a.total_ad_sales, 0) * 100, 2) <span class="kw">AS</span> true_acos_pct
+<span class="kw">FROM</span> order_agg o
+<span class="kw">JOIN</span> ad_agg a <span class="kw">ON</span> o.store_id = a.store_id
+<span class="kw">JOIN</span> bad_direct_join b <span class="kw">ON</span> o.store_id = b.store_id
+<span class="kw">ORDER BY</span> o.true_order_amt DESC;</pre>
+      <div class="res-label">▶ 实跑结果（错误直连虚增超 4 倍，两级预聚合精确还原）：</div>
+      <table><thead><tr><th>store_id</th><th>orders</th><th>true_gmv</th><th>wrong_join_gmv</th><th>inflation_ratio</th><th>true_acos_pct</th></tr></thead><tbody><tr><td>ST-US01</td><td>497</td><td>70852.42</td><td>286548.54</td><td>4.04</td><td>12.74</td></tr><tr><td>ST-UK02</td><td>280</td><td>42697.54</td><td>168723.58</td><td>3.95</td><td>12.5</td></tr><tr><td>ST-DE03</td><td>240</td><td>33213.33</td><td>125632.24</td><td>3.78</td><td>12.47</td></tr><tr><td>ST-JP04</td><td>183</td><td>25309.02</td><td>99397.58</td><td>3.93</td><td>12.55</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <h2>场景 5：数据发布前自动化质检（主键唯一 / 总量守恒 / 空值 / 日期断层）</h2>
+      <pre>-- 模拟广告/经营数据表正式切换发布前的 4 项硬性验收规则，任一 FAIL 即阻断发布
+<span class="kw">WITH</span> pk_check <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> &#x27;1_主键唯一性(order_id)&#x27; <span class="kw">AS</span> check_rule,
+           COUNT(*) - COUNT(<span class="kw">DISTINCT</span> order_id) <span class="kw">AS</span> bad_cnt,
+           <span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> COUNT(*) = COUNT(<span class="kw">DISTINCT</span> order_id) <span class="kw">THEN</span> &#x27;P<span class="kw">AS</span>S&#x27; <span class="kw">ELSE</span> &#x27;FAIL&#x27; <span class="kw">END</span> <span class="kw">AS</span> status
+    <span class="kw">FROM</span> dwd_orders
+),
+null_check <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> &#x27;2_关键金额非空且非负&#x27; <span class="kw">AS</span> check_rule,
+           SUM(<span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> order_amount <span class="kw">IS NULL</span> OR order_amount &lt; 0 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> bad_cnt,
+           <span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> SUM(<span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> order_amount <span class="kw">IS NULL</span> OR order_amount &lt; 0 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) = 0 <span class="kw">THEN</span> &#x27;P<span class="kw">AS</span>S&#x27; <span class="kw">ELSE</span> &#x27;FAIL&#x27; <span class="kw">END</span> <span class="kw">AS</span> status
+    <span class="kw">FROM</span> dwd_orders
+),
+conservation_check <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> &#x27;3_订单主表与明细金额守恒&#x27; <span class="kw">AS</span> check_rule,
+           C<span class="kw">AS</span>T(ABS((<span class="kw">SELECT</span> SUM(order_amount) <span class="kw">FROM</span> dwd_orders) - (<span class="kw">SELECT</span> SUM(item_amount) <span class="kw">FROM</span> dwd_order_items)) &gt; 0.01 <span class="kw">AS</span> INTEGER) <span class="kw">AS</span> bad_cnt,
+           <span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> ABS((<span class="kw">SELECT</span> SUM(order_amount) <span class="kw">FROM</span> dwd_orders) - (<span class="kw">SELECT</span> SUM(item_amount) <span class="kw">FROM</span> dwd_order_items)) &lt;= 0.01 <span class="kw">THEN</span> &#x27;P<span class="kw">AS</span>S&#x27; <span class="kw">ELSE</span> &#x27;FAIL&#x27; <span class="kw">END</span> <span class="kw">AS</span> status
+    <span class="kw">FROM</span> (<span class="kw">SELECT</span> 1) t
+),
+date_gap_check <span class="kw">AS</span> (
+    <span class="kw">WITH</span> ds <span class="kw">AS</span> (<span class="kw">SELECT</span> <span class="kw">DISTINCT</span> dt <span class="kw">FROM</span> dwd_ad_daily)
+    <span class="kw">SELECT</span> &#x27;4_广告日报日期连续无断层&#x27; <span class="kw">AS</span> check_rule,
+           (DATE_DIFF(&#x27;day&#x27;, MIN(dt), MAX(dt)) + 1) - COUNT(*) <span class="kw">AS</span> bad_cnt,
+-- ...（完整 4 项规则见 05_上线前自动化数据质量核验.sql）</pre>
+      <div class="res-label">▶ 发布前自动化巡检输出（4 项硬性验收全 PASS）：</div>
+      <table><thead><tr><th>check_rule</th><th>bad_cnt</th><th>status</th></tr></thead><tbody><tr><td>1_主键唯一性(order_id)</td><td>0.0</td><td class="pass">PASS</td></tr><tr><td>2_关键金额非空且非负</td><td>0.0</td><td class="pass">PASS</td></tr><tr><td>3_订单主表与明细金额守恒</td><td>0.0</td><td class="pass">PASS</td></tr><tr><td>4_广告日报日期连续无断层</td><td>0.0</td><td class="pass">PASS</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <h2>场景 3：月度同期群（Cohort）留存率与累计毛利 LTV 回本测算</h2>
+      <pre>-- 追踪各获客月份新客在 M0~M3 的留存率及累计毛利（毛利率 40%，单客获客成本 CAC=45元）
+<span class="kw">WITH</span> first_order <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> user_id, DATE_TRUNC(&#x27;month&#x27;, MIN(order_date)) <span class="kw">AS</span> cohort_month
+    <span class="kw">FROM</span> dwd_orders
+    <span class="kw">GROUP BY</span> user_id
+),
+cohort_activity <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        f.cohort_month,
+        DATE_DIFF(&#x27;month&#x27;, f.cohort_month, DATE_TRUNC(&#x27;month&#x27;, o.order_date)) <span class="kw">AS</span> month_idx,
+        o.user_id,
+        o.order_amount * 0.40 <span class="kw">AS</span> gross_profit
+    <span class="kw">FROM</span> first_order f
+    <span class="kw">JOIN</span> dwd_orders o <span class="kw">ON</span> f.user_id = o.user_id
+),
+cohort_size <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> cohort_month, COUNT(<span class="kw">DISTINCT</span> user_id) <span class="kw">AS</span> cohort_users
+    <span class="kw">FROM</span> first_order
+    <span class="kw">GROUP BY</span> cohort_month
+),
+monthly_agg <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+-- ...（完整脚本见 03_同期群留存与LTV回本周期.sql）</pre>
+      <div class="res-label">▶ 同期群留存与累计毛利 LTV 回本实跑结果（节选）：</div>
+      <table><thead><tr><th>cohort</th><th>cohort_users</th><th>month_idx</th><th>retention_pct</th><th>cum_ltv_per_user</th><th>payback_status</th></tr></thead><tbody><tr><td>2026-06</td><td>179</td><td>0</td><td>100.0</td><td>101.83</td><td>已回本(LTV&gt;=CAC)</td></tr><tr><td>2026-06</td><td>179</td><td>1</td><td>71.5</td><td>183.1</td><td>已回本(LTV&gt;=CAC)</td></tr><tr><td>2026-06</td><td>179</td><td>2</td><td>66.5</td><td>253.21</td><td>已回本(LTV&gt;=CAC)</td></tr><tr><td>2026-06</td><td>179</td><td>3</td><td>69.8</td><td>310.69</td><td>已回本(LTV&gt;=CAC)</td></tr><tr><td>2026-07</td><td>48</td><td>0</td><td>100.0</td><td>90.44</td><td>已回本(LTV&gt;=CAC)</td></tr><tr><td>2026-07</td><td>48</td><td>1</td><td>54.2</td><td>141.18</td><td>已回本(LTV&gt;=CAC)</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <h2>场景 4：GMV 环比异动多维贡献度拆解（精准定位核心拖累品类）</h2>
+      <pre>-- 计算各品类当期 vs 上期 GMV 变动、占整体净变动贡献度及异常等级标记
+<span class="kw">WITH</span> period_cat <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        category,
+        SUM(<span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> order_date <span class="kw">BETWEEN</span> DATE &#x27;2026-08-01&#x27; <span class="kw">AND</span> DATE &#x27;2026-08-31&#x27; <span class="kw">THEN</span> order_amount <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> prev_gmv,
+        SUM(<span class="kw">C<span class="kw">AS</span>E</span> <span class="kw">WHEN</span> order_date <span class="kw">BETWEEN</span> DATE &#x27;2026-09-01&#x27; <span class="kw">AND</span> DATE &#x27;2026-09-30&#x27; <span class="kw">THEN</span> order_amount <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> curr_gmv
+    <span class="kw">FROM</span> dwd_orders
+    <span class="kw">GROUP BY</span> category
+),
+with_total <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        category,
+        ROUND(prev_gmv, 1) <span class="kw">AS</span> prev_gmv,
+        ROUND(curr_gmv, 1) <span class="kw">AS</span> curr_gmv,
+        ROUND(curr_gmv - prev_gmv, 1) <span class="kw">AS</span> delta_gmv,
+        SUM(curr_gmv - prev_gmv) <span class="kw">OVER</span> () <span class="kw">AS</span> total_delta
+    <span class="kw">FROM</span> period_cat
+)
+<span class="kw">SELECT</span>
+    category,
+    prev_gmv,
+    curr_gmv,
+    delta_gmv,
+    ROUND((curr_gmv - prev_gmv) * 100.0 / NULLIF(prev_gmv, 0), 1) <span class="kw">AS</span> mom_pct,
+    ROUND(delta_gmv * 100.0 / NULLIF(total_delta, 0), 1) <span class="kw">AS</span> contrib_to_drop_pct,
+    <span class="kw">C<span class="kw">AS</span>E</span>
+        <span class="kw">WHEN</span> delta_gmv &lt; 0 <span class="kw">AND</span> ABS(delta_gmv / NULLIF(total_delta, 0)) &gt;= 0.35 <span class="kw">THEN</span> &#x27;P0核心拖累&#x27;
+        <span class="kw">WHEN</span> delta_gmv &lt; 0 <span class="kw">THEN</span> &#x27;P1关注下滑&#x27;
+        <span class="kw">ELSE</span> &#x27;正向拉动&#x27;
+    <span class="kw">END</span> <span class="kw">AS</span> alert_level
+<span class="kw">FROM</span> with_total
+<span class="kw">ORDER BY</span> delta_gmv <span class="kw">AS</span>C;</pre>
+      <div class="res-label">▶ GMV 环比异动多维贡献度分解实跑结果：</div>
+      <table><thead><tr><th>category</th><th>prev_gmv</th><th>curr_gmv</th><th>delta_gmv</th><th>mom_pct</th><th>contrib_to_drop_pct</th><th>alert_level</th></tr></thead><tbody><tr><td>节日礼品</td><td>11909.3</td><td>5028.7</td><td>-6880.6</td><td>-57.8</td><td>106.9</td><td class="fail">P0核心拖累</td></tr><tr><td>户外露营</td><td>10128.4</td><td>9773.6</td><td>-354.8</td><td>-3.5</td><td>5.5</td><td>P1关注下滑</td></tr><tr><td>家居收纳</td><td>12557.7</td><td>12433.7</td><td>-123.9</td><td>-1.0</td><td>1.9</td><td>P1关注下滑</td></tr><tr><td>数码配件</td><td>8263.2</td><td>9188.5</td><td>925.3</td><td>11.2</td><td>-14.4</td><td>正向拉动</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

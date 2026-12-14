@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="亚马逊 ASIN 广告监控原型" />
+    <title>ASIN广告监控与接入管理 · ADOPS</title>
+<style data-bundled="styles.css">:root {
+  --ink: #14212b;
+  --ink-soft: #52616c;
+  --muted: #8b98a1;
+  --line: #e6ebed;
+  --surface: #ffffff;
+  --surface-soft: #f6f8f8;
+  --canvas: #f2f5f4;
+  --navy: #19333d;
+  --navy-deep: #10272f;
+  --mint: #8bcfbd;
+  --mint-soft: #e6f5f0;
+  --amber: #e3ad45;
+  --amber-soft: #fff4dc;
+  --coral: #e57e6d;
+  --coral-soft: #fff0ed;
+  --blue: #6e9fc3;
+  --blue-soft: #eaf3f8;
+  --shadow: 0 18px 50px rgba(25, 51, 61, .08);
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--canvas); font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 13px; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.app-shell { min-height: 100vh; display: flex; }
+.sidebar { width: 238px; background: var(--navy-deep); color: #eff6f4; padding: 24px 16px 18px; display: flex; flex-direction: column; flex-shrink: 0; }
+.brand-block { display: flex; align-items: center; gap: 11px; padding: 0 10px 30px; }
+.brand-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--mint); color: var(--navy-deep); font: 800 18px/1 "Manrope", sans-serif; }
+.brand-mark span { color: var(--coral); }
+.brand-name { font: 800 15px/1 "Manrope", sans-serif; letter-spacing: .08em; }
+.brand-subtitle { color: #8ea3a7; font-size: 11px; margin-top: 4px; }
+.workspace-label { color: #6f888c; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; padding: 0 10px 8px; }
+.workspace-switcher { display: flex; align-items: center; gap: 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px; padding: 10px; background: rgba(255,255,255,.045); }
+.workspace-avatar, .user-avatar { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 7px; font: 700 11px/1 "Manrope", sans-serif; }
+.workspace-avatar { background: #d9e9e4; color: var(--navy); }
+.workspace-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.workspace-copy strong { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace-copy span { color: #71898d; font: 10px/1 "DM Mono", monospace; }
+.workspace-switcher svg { width: 14px; color: #779196; }
+.nav-list { display: grid; gap: 5px; margin-top: 26px; }
+.nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; color: #92a8aa; text-decoration: none; border-radius: 7px; padding: 0 11px; font-weight: 500; }
+.nav-item:hover { background: rgba(255,255,255,.06); color: #e8f0ee; }
+.nav-item.active { color: #f6fcfa; background: #27464f; box-shadow: inset 3px 0 var(--mint); }
+.nav-item svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.nav-badge { margin-left: auto; color: #6f888c; font: 10px "DM Mono", monospace; }
+.active-badge { color: var(--mint); }
+.sidebar-spacer { flex: 1; }
+.sidebar-footer { display: grid; gap: 18px; padding: 16px 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.sync-row { display: flex; align-items: center; gap: 6px; color: #86a09f; font-size: 10px; }
+.sync-dot, .status-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--mint); box-shadow: 0 0 0 4px rgba(139,207,189,.12); }
+.sync-row .mono { margin-left: auto; font: 10px "DM Mono", monospace; color: #607a7d; }
+.sidebar-user { display: flex; align-items: center; gap: 9px; }
+.user-avatar { background: #d5b178; color: var(--navy-deep); }
+.sidebar-user > div:nth-child(2) { display: grid; gap: 3px; flex: 1; }
+.sidebar-user strong { font-size: 11px; font-weight: 600; }
+.sidebar-user span { color: #779092; font-size: 10px; }
+.main-content { min-width: 0; flex: 1; }
+.topbar { height: 66px; display: flex; align-items: center; justify-content: space-between; padding: 0 42px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.breadcrumb { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.breadcrumb strong { color: var(--ink); font-weight: 600; }
+.breadcrumb svg { width: 13px; }
+.topbar-actions { display: flex; align-items: center; gap: 16px; }
+.environment-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #d7e6e1; border-radius: 99px; color: #50716a; font-size: 11px; background: #f2faf7; }
+.notification-dot { position: absolute; width: 5px; height: 5px; border-radius: 99px; background: var(--coral); top: 3px; right: 3px; }
+.icon-button { position: relative; width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: #71808a; }
+.icon-button:hover { border-color: #b8cbc9; color: var(--navy); background: var(--surface-soft); }
+.icon-button svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.icon-button.ghost { background: transparent; border-color: transparent; color: #5e777b; }
+.page-content { max-width: 1440px; margin: 0 auto; padding: 36px 42px 24px; }
+.page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }
+.eyebrow { display: flex; align-items: center; gap: 7px; color: #7d9295; font: 10px/1 "Manrope", sans-serif; letter-spacing: .14em; font-weight: 700; }
+.eyebrow-line { display: inline-block; width: 21px; height: 2px; background: var(--mint); }
+h1, h2, p { margin: 0; }
+h1 { margin-top: 11px; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+.heading-meta { margin-top: 11px; color: var(--ink-soft); font-size: 12px; }
+.heading-actions { display: flex; gap: 9px; }
+.button { height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; padding: 0 14px; border: 1px solid transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.button svg { width: 15px; height: 15px; }
+.button.primary { background: var(--navy); color: #f4fcf9; box-shadow: 0 4px 11px rgba(25,51,61,.16); }
+.button.primary:hover { background: #28505a; }
+.button.secondary { color: #4c626b; border-color: #d9e1e2; background: var(--surface); }
+.button.secondary:hover { border-color: #b6c8c7; background: #fafcfc; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; margin-top: 28px; }
+.stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 17px 18px 15px; position: relative; overflow: hidden; }
+.stat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; }
+.accent-amber::before { background: var(--amber); }.accent-mint::before { background: var(--mint); }.accent-coral::before { background: var(--coral); }.accent-blue::before { background: var(--blue); }
+.stat-top { display: flex; justify-content: space-between; align-items: center; color: #71808a; font-size: 11px; }
+.stat-top svg { width: 16px; height: 16px; stroke-width: 1.7; }
+.accent-amber .stat-top svg { color: var(--amber); }.accent-mint .stat-top svg { color: #59af9b; }.accent-coral .stat-top svg { color: var(--coral); }.accent-blue .stat-top svg { color: var(--blue); }
+.stat-value { margin-top: 10px; font: 800 28px/1 "Manrope", sans-serif; letter-spacing: -.04em; }
+.stat-foot { display: flex; gap: 6px; align-items: center; margin-top: 9px; color: #9aa6aa; font-size: 10px; }
+.trend { font: 10px "DM Mono", monospace; }.trend.up { color: #5ba78f; }.trend.warn { color: var(--coral); }.trend.neutral { color: #6c8b96; }
+.control-panel { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.tab-row { display: flex; align-items: center; gap: 23px; padding: 0 18px; border-bottom: 1px solid var(--line); height: 51px; }
+.tab { height: 51px; position: relative; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: #8b999e; padding: 0 2px; font-size: 12px; font-weight: 600; }
+.tab.active { color: var(--ink); }.tab.active::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--navy); }
+.tab-count { padding: 2px 5px; border-radius: 99px; background: #edf1f1; color: #7c8a8e; font: 10px "DM Mono", monospace; }.tab.active .tab-count { color: var(--navy); background: var(--mint-soft); }
+.tab-spacer { flex: 1; }.updated-at { display: inline-flex; align-items: center; gap: 5px; color: #99a4a8; font-size: 10px; }.updated-at svg { width: 12px; }
+.filter-row { display: flex; align-items: center; gap: 9px; padding: 13px 18px 11px; }
+.search-field { position: relative; width: min(310px, 31%); }.search-field svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; color: #98a5a9; }.search-field input { width: 100%; height: 34px; border: 1px solid #dce4e4; border-radius: 6px; padding: 0 11px 0 33px; color: var(--ink); outline: 0; background: #fbfcfc; font-size: 11px; }.search-field input:focus { border-color: #9fc8bd; box-shadow: 0 0 0 3px rgba(139,207,189,.17); }
+.select-field { display: flex; align-items: center; height: 34px; border: 1px solid #dce4e4; border-radius: 6px; padding: 0 9px 0 10px; color: #8a979b; background: #fbfcfc; gap: 5px; }.select-field span { font-size: 10px; }.select-field select { border: 0; outline: 0; color: #44555d; background: transparent; min-width: 72px; font-size: 11px; }
+.filter-reset { height: 34px; display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border: 0; color: #8b999e; background: transparent; font-size: 10px; }.filter-reset:hover { color: var(--navy); }.filter-reset svg { width: 13px; }
+.listing-tag-guide { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; padding: 0 18px 13px; color: #8c999d; font-size: 10px; }.guide-label { color: #687981; font-weight: 600; white-space: nowrap; }.guide-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }.tag-category { padding: 3px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; }.tag-category.holiday, .tag-chip.holiday { color: #bb7465; background: #fff0ed; }.tag-category.attribute, .tag-chip.attribute { color: #6d8eaa; background: #edf4f8; }.tag-category.clearance, .tag-chip.clearance { color: #5e9886; background: #eaf6f1; }.tag-chip { display: inline-flex; align-items: center; width: fit-content; border-radius: 4px; padding: 3px 6px; font-size: 9px; white-space: nowrap; }.listing-tags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 170px; max-width: 260px; }.drawer-tags { justify-content: flex-end; min-width: 0; max-width: 220px; }
+.table-section { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+.table-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; }.result-summary { color: #8a979b; font-size: 10px; }.result-summary strong { color: var(--ink); font: 700 12px "DM Mono", monospace; }.summary-divider { display: inline-block; width: 1px; height: 11px; background: var(--line); margin: 0 8px -2px; }.table-actions { display: flex; gap: 6px; }
+.table-wrap { overflow-x: auto; }.table-wrap table { width: 100%; min-width: 1510px; border-collapse: collapse; }.table-wrap th { background: #f8faf9; color: #8b989c; font-size: 10px; font-weight: 600; letter-spacing: .02em; text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); white-space: nowrap; }.table-wrap td { padding: 13px 12px; border-bottom: 1px solid #edf0f0; vertical-align: middle; }.table-wrap tbody tr { transition: background .15s ease; }.table-wrap tbody tr:hover { background: #fbfdfc; }.check-col { width: 40px; padding-left: 18px !important; }.action-col { width: 170px; text-align: right !important; padding-right: 18px !important; }
+.automation-select { display: grid; gap: 4px; min-width: 185px; }.automation-select select { width: 100%; height: 30px; border: 1px solid #dce4e4; border-radius: 5px; outline: 0; padding: 0 8px; color: #44555d; background: #fbfcfc; font-size: 10px; }.automation-select select:focus { border-color: #9fc8bd; box-shadow: 0 0 0 3px rgba(139,207,189,.16); }.automation-select small { color: #98a5a8; font-size: 9px; line-height: 1.35; }
+.checkbox-wrap { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; cursor: pointer; }.checkbox-wrap input, .form-check input { position: absolute; opacity: 0; }.custom-checkbox { width: 15px; height: 15px; border: 1px solid #cbd7d8; border-radius: 4px; background: var(--surface); display: inline-block; }.checkbox-wrap input:checked + .custom-checkbox, .form-check input:checked + .custom-checkbox { background: var(--navy); border-color: var(--navy); }.checkbox-wrap input:checked + .custom-checkbox::after, .form-check input:checked + .custom-checkbox::after { content: ""; display: block; width: 7px; height: 4px; border-left: 1.5px solid white; border-bottom: 1.5px solid white; transform: rotate(-45deg) translate(3px, -1px); }
+.object-cell { display: flex; align-items: center; gap: 10px; min-width: 205px; }.object-mark { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 7px; background: #eff4f2; color: #5d7d78; font: 700 11px "Manrope", sans-serif; flex-shrink: 0; }.object-copy { display: grid; gap: 5px; min-width: 0; }.object-copy strong { color: #30444c; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }.object-copy span { display: flex; align-items: center; gap: 6px; color: #9aa5a8; font: 10px "DM Mono", monospace; }.site-tag { padding: 1px 4px; border-radius: 3px; background: #edf3f2; color: #6a8580; font: 9px "DM Mono", monospace; }.scope-tag { color: #849196; font-family: "Noto Sans SC", sans-serif; }
+.product-cell, .hierarchy-cell { display: grid; gap: 4px; min-width: 145px; }.product-cell strong, .hierarchy-cell strong { color: #4a5c63; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }.product-cell span, .hierarchy-cell span { color: #9ca7aa; font-size: 9px; }
+.owner-cell { display: grid; gap: 4px; min-width: 118px; }.owner-cell strong { color: #4a5c63; font-size: 11px; font-weight: 600; }.owner-cell span { color: #9ca7aa; font-size: 10px; }
+.reason-cell { display: grid; gap: 4px; min-width: 125px; }.reason-title { display: flex; align-items: center; gap: 6px; color: #4b5e65; font-size: 11px; font-weight: 600; }.reason-cell small { color: #9ca7aa; font-size: 10px; max-width: 185px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.reason-icon { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 5px; }.reason-icon svg { width: 12px; height: 12px; }.reason-compliance { color: #bd8750; background: var(--amber-soft); }.reason-stock { color: #579d8b; background: var(--mint-soft); }.reason-brand { color: #6b8fb0; background: var(--blue-soft); }.reason-season { color: #c4796d; background: var(--coral-soft); }.reason-cost { color: #997cad; background: #f4edf9; }
+.reason-select { display: grid; gap: 5px; min-width: 130px; }.reason-select select { width: 100%; height: 30px; border: 1px solid #dce4e4; border-radius: 5px; outline: 0; padding: 0 8px; color: #44555d; background: #fbfcfc; font-size: 10px; }.reason-select select:focus { border-color: #9fc8bd; box-shadow: 0 0 0 3px rgba(139,207,189,.16); }.reason-select small { color: #9ca7aa; font-size: 9px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.period-cell { display: grid; gap: 4px; min-width: 100px; }.period-cell strong { font: 10px "DM Mono", monospace; color: #5d6d73; }.period-cell span { color: #a0aaad; font-size: 10px; }
+.risk-pill, .status-pill { display: inline-flex; align-items: center; gap: 5px; width: fit-content; border-radius: 99px; padding: 4px 8px; font-size: 10px; white-space: nowrap; }.risk-pill::before, .status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 99px; }.risk-low { color: #4b8a77; background: var(--mint-soft); }.risk-low::before { background: #62b49b; }.risk-medium { color: #a1763a; background: var(--amber-soft); }.risk-medium::before { background: var(--amber); }.risk-high { color: #bb6256; background: var(--coral-soft); }.risk-high::before { background: var(--coral); }.status-pending { color: #a1763a; background: var(--amber-soft); }.status-pending::before { background: var(--amber); }.status-active { color: #4b8a77; background: var(--mint-soft); }.status-active::before { background: #62b49b; }.status-archived { color: #869399; background: #edf0f1; }.status-archived::before { background: #9ba8ac; }
+.action-status { display: grid; justify-items: end; gap: 7px; }.action-status .status-pill { font-size: 9px; padding: 3px 7px; }.action-status .row-actions { width: max-content; }
+.row-actions { display: flex; justify-content: flex-end; gap: 5px; }.row-action { min-width: 72px; height: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid #dce8e5; border-radius: 5px; background: #f8fbfa; color: #52706f; font-size: 10px; white-space: nowrap; }.row-action:hover { color: var(--navy); border-color: #a7cfc4; background: #edf6f3; }.cancel-action { color: #8d6e6a; border-color: #f0dcd7; background: #fff9f7; }.cancel-action:hover { color: #7c5049; border-color: #e9bdb4; background: #fff0ed; }.row-action svg { width: 13px; height: 13px; }
+.table-footer { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; color: #98a4a7; font-size: 10px; }.table-footer strong { color: #4d6269; font-family: "DM Mono", monospace; }.pagination { display: flex; align-items: center; gap: 4px; }.page-button { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 5px; color: #8e9a9e; background: transparent; font: 10px "DM Mono", monospace; }.page-button:hover, .page-button.active { color: var(--navy); border-color: #cddbd9; background: #f3f8f6; }.page-button svg { width: 13px; }
+.page-footer { display: flex; justify-content: space-between; padding: 18px 0 0; color: #9aa6aa; font-size: 10px; }.mono { font-family: "DM Mono", monospace; }
+.empty-state { display: grid; place-items: center; gap: 7px; padding: 70px 0; color: #849399; }.empty-state strong { color: #53666d; font-size: 12px; }.empty-state span { font-size: 10px; }.empty-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: #edf3f2; color: #83a09b; }.empty-icon svg { width: 18px; }
+.bulk-bar { display: flex; align-items: center; gap: 9px; padding: 9px 13px; border-top: 1px solid var(--line); background: #f7fbfa; color: #5e7278; font-size: 11px; }.bulk-bar strong { color: var(--navy); font-family: "DM Mono", monospace; }.bulk-button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 1px solid #b9d5ce; border-radius: 5px; color: #355d5a; background: #fff; font-size: 10px; }.bulk-button:hover:not(:disabled) { background: #edf7f3; border-color: #8fc6b8; }.bulk-button:disabled { cursor: not-allowed; opacity: .45; }.bulk-button svg { width: 13px; }.bulk-close { width: 27px; height: 27px; display: grid; place-items: center; border: 0; border-radius: 5px; color: #84979b; background: transparent; }.bulk-close:hover { background: #eaf2f0; }.bulk-close svg { width: 14px; }
+.modal-backdrop, .drawer-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; background: rgba(17,38,45,.42); backdrop-filter: blur(3px); }.modal-backdrop[hidden], .drawer-backdrop[hidden] { display: none; }.modal { width: min(570px, calc(100vw - 32px)); max-height: calc(100vh - 34px); overflow-y: auto; border-radius: 9px; background: var(--surface); box-shadow: 0 24px 70px rgba(11,31,37,.25); }.modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 25px 27px 20px; border-bottom: 1px solid var(--line); }.modal-header h2 { margin-top: 8px; font-size: 21px; letter-spacing: -.02em; }.modal form { padding: 20px 27px 24px; }.form-section-label { margin: 15px 0 12px; color: #7f9094; font: 10px "Manrope", sans-serif; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; }.form-section-label:first-child { margin-top: 0; }.form-grid { display: grid; gap: 12px; }.form-grid.two-col { grid-template-columns: repeat(2, minmax(0,1fr)); }.form-field { display: grid; gap: 6px; }.form-field > span { color: #687981; font-size: 10px; font-weight: 600; }.form-field b { color: var(--coral); font-weight: 700; }.form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 35px; border: 1px solid #dce4e4; border-radius: 5px; outline: 0; padding: 8px 10px; color: #334850; background: #fbfcfc; font-size: 11px; }.form-field textarea { resize: vertical; line-height: 1.6; }.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: #9fc8bd; box-shadow: 0 0 0 3px rgba(139,207,189,.16); }.form-field:nth-child(5) { grid-column: 1 / -1; }.form-check { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 17px; color: #6d7c82; font-size: 11px; cursor: pointer; }.form-check .custom-checkbox { flex-shrink: 0; }.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; padding-top: 17px; border-top: 1px solid var(--line); }
+.confirm-modal { width: min(500px, calc(100vw - 32px)); }.confirm-summary { display: grid; gap: 5px; margin-bottom: 18px; padding: 12px 13px; border: 1px solid #e1ebe8; border-radius: 6px; background: #f7fbfa; }.confirm-summary strong { color: #30444c; font-size: 12px; }.confirm-summary span { color: #8d9b9e; font: 10px "DM Mono", monospace; }.confirm-modal-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 17px; padding: 11px 12px; border-radius: 6px; color: #6d8183; background: #f1f7f5; font-size: 10px; line-height: 1.6; }.confirm-modal-note svg { width: 14px; flex-shrink: 0; color: #6ca596; }
+.modal-access-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }.modal-access-grid label { display: grid; gap: 5px; }.modal-access-grid label > span { color: #687981; font-size: 10px; }.modal-access-grid select { height: 34px; border: 1px solid #dce4e4; border-radius: 5px; outline: 0; padding: 0 8px; color: #44555d; background: #fbfcfc; font-size: 10px; }.modal-access-grid select:focus { border-color: #9fc8bd; box-shadow: 0 0 0 3px rgba(139,207,189,.16); }.modal-access-grid select:disabled, #confirmReason:disabled, #confirmPeriodRange:disabled, #monitorConfirmReason:disabled, #monitorConfirmPeriodRange:disabled { cursor: not-allowed; opacity: .5; background: #f1f3f3; }
+.drawer-backdrop { display: block; }.detail-drawer { position: absolute; top: 0; right: 0; width: min(420px, 100vw); height: 100%; display: flex; flex-direction: column; background: var(--surface); box-shadow: -18px 0 55px rgba(11,31,37,.16); animation: slide-in .22s ease; }.drawer-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 25px 18px; border-bottom: 1px solid var(--line); }.drawer-kicker { color: #7d9295; font: 10px "Manrope", sans-serif; letter-spacing: .14em; font-weight: 700; }.drawer-header h2 { margin-top: 9px; font-size: 20px; }.drawer-body { flex: 1; overflow-y: auto; padding: 22px 25px; }.drawer-object { display: flex; gap: 11px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--line); }.drawer-object .object-mark { width: 39px; height: 39px; }.drawer-object strong { display: block; color: #30444c; font-size: 13px; }.drawer-object span { display: block; margin-top: 5px; color: #94a0a4; font: 10px "DM Mono", monospace; }.detail-list { display: grid; gap: 0; margin: 16px 0 0; }.detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #f0f2f2; }.detail-row dt { color: #95a1a4; font-size: 10px; }.detail-row dd { margin: 0; color: #4e6269; font-size: 11px; text-align: right; }.detail-note { margin-top: 20px; padding: 13px; border-radius: 6px; color: #687981; background: #f6f8f8; font-size: 11px; line-height: 1.7; }.drawer-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 25px 20px; border-top: 1px solid var(--line); }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translate(-50%, 160%); padding: 10px 15px; border-radius: 6px; color: #effaf7; background: var(--navy); box-shadow: 0 10px 26px rgba(16,39,47,.22); font-size: 11px; transition: transform .2s ease; }.toast.show { transform: translate(-50%, 0); }
+@keyframes slide-in { from { transform: translateX(30px); opacity: .5; } to { transform: translateX(0); opacity: 1; } }
+@media (max-width: 1050px) { .sidebar { width: 205px; }.topbar, .page-content { padding-left: 26px; padding-right: 26px; }.filter-row { flex-wrap: wrap; }.search-field { width: 100%; }.select-field { flex: 1; } }
+@media (max-width: 760px) { .sidebar { width: 58px; padding: 18px 9px; }.brand-block { padding: 0 5px 28px; }.brand-block > div:not(.brand-mark), .workspace-label, .workspace-switcher > *:not(.workspace-avatar), .nav-item span, .sidebar-footer { display: none; }.workspace-switcher { justify-content: center; padding: 8px 0; border: 0; background: transparent; }.nav-item { justify-content: center; padding: 0; }.nav-item.active { box-shadow: inset 0 -2px var(--mint); }.nav-badge { display: none !important; }.topbar { height: 58px; padding: 0 16px; }.breadcrumb span, .breadcrumb svg { display: none; }.page-content { padding: 25px 16px 20px; }.page-heading { display: block; }.heading-actions { margin-top: 18px; }.heading-actions .button { flex: 1; }.stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 22px; }.control-panel { margin-top: 22px; }.tab-row { gap: 13px; padding: 0 12px; overflow-x: auto; }.updated-at { display: none; }.filter-row { padding: 12px; }.select-field { flex: 1 1 calc(50% - 9px); }.filter-reset { margin-left: auto; }.table-toolbar { padding: 12px; }.page-footer { display: grid; gap: 6px; }.modal form, .modal-header { padding-left: 18px; padding-right: 18px; }.form-grid.two-col { grid-template-columns: 1fr; }.form-field:nth-child(5) { grid-column: auto; } }
+
+.field-hint { color: #9ba6a9 !important; font-size: 10px !important; font-weight: 400 !important; }
+.reason-static { display: inline-flex; align-items: center; gap: 6px; width: fit-content; border-radius: 5px; padding: 3px 6px; font-size: 10px; font-weight: 600; }.reason-static svg { width: 12px; height: 12px; }.reason-static.reason-empty { color: #98a5a8; background: #f2f5f5; }
+.automation-static { display: grid; gap: 4px; min-width: 190px; }.automation-static strong { color: #44555d; font-size: 10px; font-weight: 600; }.automation-static small { color: #98a5a8; font-size: 9px; line-height: 1.4; max-width: 245px; }
+@media (max-width: 760px) { .modal-access-grid { grid-template-columns: 1fr; } }
+.form-tag-options { display: grid; gap: 7px; padding: 10px; border: 1px solid #dce4e4; border-radius: 5px; background: #fbfcfc; }
+.tag-option-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.tag-option-group label { display: inline-flex; align-items: center; gap: 4px; color: #64757b; font-size: 10px; cursor: pointer; }
+.tag-option-group input { width: 13px; min-height: auto; height: 13px; margin: 0; accent-color: var(--navy); }
+.select-field span, .filter-reset { white-space: nowrap; }
+</style>
+    <style data-bundled="monitor.css">.monitor-content { max-width: 1600px; }
+.window-chip { height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid #dce8e5; border-radius: 6px; color: #58716e; background: #f7fbfa; font: 10px "DM Mono", monospace; white-space: nowrap; }
+.window-chip svg { width: 14px; color: #5b9c8e; }
+.monitor-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-top: 26px; }
+.monitor-kpi { position: relative; min-width: 0; padding: 16px 17px 14px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.monitor-kpi::before { position: absolute; inset: 0 auto 0 0; width: 3px; content: ""; }
+.monitor-kpi.accent-blue::before { background: var(--blue); }.monitor-kpi.accent-mint::before { background: var(--mint); }.monitor-kpi.accent-amber::before { background: var(--amber); }.monitor-kpi.accent-coral::before { background: var(--coral); }
+.kpi-label { display: flex; align-items: center; gap: 6px; color: #74848b; font-size: 11px; }.kpi-label span { color: #a0abad; font-size: 9px; }.kpi-label svg { width: 15px; height: 15px; margin-left: auto; color: #779cae; }.monitor-kpi.accent-mint .kpi-label svg { color: #63aa99; }.monitor-kpi.accent-amber .kpi-label svg { color: #d89c31; }.monitor-kpi.accent-coral .kpi-label svg { color: #d87567; }
+.monitor-kpi > strong { display: block; margin-top: 10px; color: #22353d; font: 800 25px/1 "Manrope", sans-serif; }.monitor-kpi > small { display: block; margin-top: 9px; color: #98a4a8; font-size: 10px; }.monitor-kpi > small b { color: #5b9d8b; font: 600 10px "DM Mono", monospace; }
+.compare-strip { display: grid; grid-template-columns: minmax(220px, 1.15fr) repeat(2, minmax(150px, .8fr)) minmax(190px, .9fr); align-items: stretch; margin-top: 14px; border: 1px solid #dce9e5; border-radius: 8px; background: #f7fbfa; overflow: hidden; }
+.compare-intro, .compare-stat, .compare-delta { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 14px 17px; border-right: 1px solid #dce9e5; }.compare-intro { display: flex; flex-direction: row; align-items: center; gap: 10px; }.compare-intro strong { color: #36525a; font-size: 11px; }.compare-intro span:not(.compare-icon) { display: block; margin-top: 4px; color: #91a0a2; font-size: 9px; }.compare-icon { width: 29px; height: 29px; display: grid; place-items: center; flex-shrink: 0; border-radius: 7px; color: #4b9283; background: #e3f3ee; }.compare-icon svg { width: 15px; }.compare-stat span, .compare-delta span { color: #839398; font-size: 9px; }.compare-stat strong, .compare-delta strong { display: block; margin-top: 5px; color: #30454c; font: 700 18px/1 "Manrope", sans-serif; }.compare-stat small, .compare-delta small { display: block; margin-top: 5px; color: #99a6a9; font-size: 9px; }.model-stat { background: #eef8f4; }.model-stat strong { color: #478c7d; }.compare-delta { border-right: 0; background: #f9fcfb; }.compare-delta strong { color: #4a9685; }
+.monitor-panel { margin-top: 22px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }.monitor-filter-row { display: flex; align-items: center; gap: 9px; padding: 13px 18px 11px; border-bottom: 1px solid #edf1f1; }.monitor-filter-row .search-field { width: min(330px, 31%); }
+.source-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 11px; padding: 0 18px 12px; color: #87959a; font-size: 10px; }.source-legend > span:first-child { color: #687a81; font-weight: 600; }.legend-item { display: inline-flex; align-items: center; gap: 5px; }.legend-dot { width: 7px; height: 7px; display: inline-block; flex-shrink: 0; border-radius: 50%; }.legend-dot.operator { background: #d99f42; }.legend-dot.manual { background: #4ba58f; }.legend-dot.auto { background: #6e9fc3; }.legend-dot.opportunity { background: #cc7e73; }.coverage-note { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #98a5a8; font-size: 9px; }.coverage-note svg { width: 12px; }
+.monitor-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; border-top: 1px solid #edf1f1; }.monitor-table-wrap { overflow-x: auto; }.monitor-table { width: 100%; min-width: 1820px; border-collapse: collapse; }.monitor-table th { padding: 10px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: #849298; background: #f8faf9; font-size: 10px; font-weight: 600; letter-spacing: .02em; text-align: left; white-space: nowrap; }.monitor-table td { padding: 12px; border-bottom: 1px solid #edf0f0; vertical-align: middle; }.monitor-table tbody tr:hover { background: #fbfdfc; }.monitor-table .object-cell { min-width: 218px; }.monitor-table .product-cell { min-width: 120px; }.monitor-table .action-col { width: 110px; }.campaign-stack { display: grid; gap: 5px; min-width: 220px; max-width: 270px; }.campaign-stack span { overflow: hidden; color: #687a80; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }.campaign-stack span::before { display: inline-block; width: 4px; height: 4px; margin: 0 6px 1px 0; border-radius: 50%; background: #a7bfba; content: ""; }
+.source-metric { display: grid; gap: 4px; min-width: 146px; }.source-name { display: inline-flex; align-items: center; gap: 5px; color: #849399; font-size: 9px; }.source-metric strong { color: #3d535b; font: 600 12px "DM Mono", monospace; }.source-metric span { color: #98a5a8; font-size: 9px; white-space: nowrap; }.sales-cell { display: grid; gap: 4px; min-width: 132px; }.sales-cell strong { color: #273c44; font: 700 13px "DM Mono", monospace; }.sales-cell span { color: #76868c; font-size: 9px; }.sales-cell small { color: #5e9b8c; font-size: 9px; }.exemption-cell { display: grid; gap: 6px; min-width: 102px; }.exemption-cell small { color: #9ca8ab; font-size: 9px; }.monitor-detail { min-width: 82px; }
+.monitor-drawer { width: min(490px, 100vw); }.drawer-badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0 20px; }.drawer-reason { padding: 3px 7px; border-radius: 4px; color: #a1763a; background: var(--amber-soft); font-size: 9px; }.drawer-section-title { margin: 20px 0 10px; color: #7b8c91; font: 700 10px "Manrope", sans-serif; letter-spacing: .1em; }.drawer-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.drawer-source-card { display: grid; gap: 6px; padding: 11px; border: 1px solid #e5edeb; border-radius: 6px; background: #fbfdfc; }.drawer-source-card > span { display: inline-flex; align-items: center; gap: 5px; color: #7b8b90; font-size: 9px; }.drawer-source-card strong { color: #3e555d; font: 700 14px "DM Mono", monospace; }.drawer-source-card small { color: #9aa5a8; font-size: 9px; white-space: nowrap; }.trend-chart { padding: 12px 12px 8px; border: 1px solid #e6edec; border-radius: 6px; background: #fbfdfc; }.trend-bars { height: 108px; display: flex; align-items: flex-end; gap: 7px; padding: 0 2px; border-bottom: 1px solid #dfe8e6; }.trend-bars i { flex: 1; min-width: 8px; max-width: 20px; border-radius: 3px 3px 0 0; background: #8bcfbd; }.trend-bars i:nth-child(3n) { background: #6e9fc3; }.trend-axis { display: flex; justify-content: space-between; margin-top: 7px; color: #9aa5a8; font: 9px "DM Mono", monospace; }.detail-note { display: flex; gap: 7px; align-items: flex-start; }.detail-note svg { width: 14px; flex-shrink: 0; color: #6ca596; }
+.compact-table .monitor-table td { padding-top: 8px; padding-bottom: 8px; }.compact-table .source-metric { gap: 2px; }.compact-table .source-metric span { display: none; }
+@media (max-width: 1120px) { .monitor-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }.compare-strip { grid-template-columns: 1fr 1fr; }.compare-delta { border-top: 1px solid #dce9e5; }.monitor-filter-row { flex-wrap: wrap; }.monitor-filter-row .search-field { width: 100%; }.coverage-note { width: 100%; margin-left: 0; } }
+@media (max-width: 760px) { .window-chip { width: 100%; justify-content: center; }.monitor-kpis { grid-template-columns: 1fr 1fr; gap: 9px; }.monitor-kpi { padding: 13px; }.monitor-kpi > strong { font-size: 19px; }.compare-strip { grid-template-columns: 1fr; }.compare-intro, .compare-stat { border-right: 0; border-bottom: 1px solid #dce9e5; }.compare-delta { border-top: 0; }.monitor-filter-row { padding: 12px; }.source-legend, .monitor-toolbar { padding-left: 12px; padding-right: 12px; }.drawer-source-grid { grid-template-columns: 1fr; }.monitor-drawer { width: 100%; } }
+
+/* ASIN-level monitoring view */
+.monitor-content .page-heading { margin-bottom: 25px; }
+.monitor-filter-row { border-bottom: 1px solid #edf1f1; }
+.period-row { display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid #edf1f1; background: #fbfdfc; }
+.period-label { color: #687a81; font-size: 10px; font-weight: 700; }
+.period-switch { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #dce7e5; border-radius: 6px; background: #f1f6f4; }
+.period-button { height: 26px; padding: 0 12px; border: 0; border-radius: 4px; color: #84949a; background: transparent; font-size: 10px; font-weight: 600; }
+.period-button:hover { color: #35545b; }.period-button.active { color: #fff; background: var(--navy); box-shadow: 0 2px 5px rgba(16,39,47,.14); }
+.period-hint { color: #9aa6a9; font-size: 9px; }
+.source-legend { min-height: 41px; padding-top: 10px; padding-bottom: 10px; }
+.source-legend > span:first-child { color: #687a81; font-weight: 700; }.coverage-note { margin-left: auto; }
+.monitor-table { min-width: 2260px; table-layout: fixed; }.monitor-table th:nth-child(1) { width: 205px; }.monitor-table th:nth-child(2) { width: 130px; }.monitor-table th:nth-child(3) { width: 145px; }.monitor-table th:nth-child(4) { width: 165px; }.monitor-table th:nth-child(5) { width: 190px; }.monitor-table th:nth-child(6), .monitor-table th:nth-child(7), .monitor-table th:nth-child(8), .monitor-table th:nth-child(9) { width: 255px; }.monitor-table th:nth-child(10) { width: 115px; }.monitor-table th:nth-child(11) { width: 185px; }.monitor-table th:nth-child(12) { width: 92px; }
+.monitor-table td { padding: 14px 12px; }.monitor-table .object-cell { min-width: 190px; }.monitor-table .product-cell { min-width: 100px; }.monitor-table .action-col { width: 92px; }
+.source-metric { min-width: 228px; gap: 7px; }.source-name { color: #6f8086; font-size: 9px; }.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }.metric-grid span { color: #95a2a5; font-size: 9px; white-space: nowrap; }.metric-grid b { float: right; color: #3d535b; font: 600 9px "DM Mono", monospace; }.metric-grid span:nth-child(6) b { color: #c17b60; }.metric-grid span:nth-child(7) b { color: #4c8f80; }
+.sales-cell { min-width: 125px; gap: 5px; }.sales-cell strong { font-size: 14px; }.sales-cell span { font-size: 9px; }.sales-cell small { font-size: 9px; }
+.exemption-cell { min-width: 160px; gap: 5px; }.exemption-cell .status-pill { width: fit-content; }.exemption-cell small { color: #9ca8ab; font-size: 9px; }.exemption-time { color: #71868b; font: 9px "DM Mono", monospace; white-space: nowrap; }.exemption-performance { color: #5d9b8d; font-size: 9px; line-height: 1.55; white-space: nowrap; }
+.monitor-detail { min-width: 78px; padding-left: 7px; padding-right: 7px; }
+.monitor-drawer .drawer-source-card { min-height: 126px; }.monitor-drawer .detail-row dd { max-width: 245px; }.drawer-sales-cell { display: inline-grid; gap: 3px; }.drawer-sales-cell strong { color: #30454c; font: 700 12px "DM Mono", monospace; }.drawer-sales-cell span, .drawer-sales-cell small { color: #8d9da0; font-size: 9px; }
+@media (max-width: 760px) { .period-row { align-items: flex-start; flex-wrap: wrap; padding: 11px 12px; }.period-hint { width: 100%; }.source-legend { align-items: flex-start; padding-left: 12px; padding-right: 12px; }.coverage-note { width: 100%; margin-left: 0; }.monitor-table { table-layout: auto; }.metric-grid { min-width: 215px; } }
+
+/* The monitoring page is the single operational surface. */
+.monitor-shell { display: block; min-height: 100vh; }
+.monitor-shell .main-content { width: 100%; }
+.monitor-shell .topbar { padding-left: 34px; padding-right: 34px; }
+.monitor-shell .page-content { max-width: 1740px; padding-left: 34px; padding-right: 34px; }
+.monitor-action-status { display: grid; justify-items: start; gap: 8px; min-width: 120px; }
+.monitor-action-status .status-pill { padding: 3px 7px; font-size: 9px; }
+.monitor-action-status .row-action { min-width: 94px; }
+.monitor-confirm-modal { width: min(520px, calc(100vw - 32px)); }
+.monitor-confirm-modal .form-field + .form-field { margin-top: 14px; }
+@media (max-width: 760px) { .monitor-shell .topbar { padding-left: 16px; padding-right: 16px; }.monitor-shell .page-content { padding-left: 16px; padding-right: 16px; } }
+.monitor-table th:nth-child(13), .monitor-table .action-col { width: 140px; }
+.monitor-confirm-modal .modal-access-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.lifecycle-cell { display: grid; gap: 5px; min-width: 128px; }
+.lifecycle-pill { width: fit-content; padding: 3px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+.lifecycle-pill.is-new { color: #4c8d7d; background: #e7f5ef; }
+.lifecycle-pill.is-established { color: #7d8d92; background: #edf1f1; }
+.lifecycle-cell strong { color: #60767d; font: 600 10px "DM Mono", monospace; }
+.lifecycle-cell small { color: #9ca8ab; font-size: 9px; }
+.product-cell { display: grid; gap: 5px; }.product-cell small { color: #87969a; font-size: 9px; }
+.listing-tags { display: flex; flex-wrap: wrap; gap: 5px; min-width: 145px; }
+.available-count { width: fit-content; color: #4f8f80; background: #e7f5ef; border-radius: 4px; padding: 2px 5px; font-size: 9px; font-weight: 700; }.available-count.is-zero { color: #c06d60; background: #fff0ed; }
+.ad-summary { display: grid; gap: 3px; margin-top: 2px; padding-top: 6px; border-top: 1px dashed #dfe9e6; color: #70868a; font-size: 9px; }.ad-summary b { color: #51716d; font-size: 9px; }.ad-summary span { color: #7d9093; font-size: 9px; }
+.auto-close-cell { min-width: 96px; }.auto-close-cell .status-pill { width: fit-content; }.source-metric.empty { display: grid; gap: 4px; min-width: 228px; align-content: start; }.source-metric.empty .empty-mark { display: grid; place-items: center; min-height: 84px; color: #b5bfc2; font-size: 16px; }.exemption-note, .exemption-access { display: block; color: #667f7e; font-size: 9px; }
+.range-filter { display: inline-grid; grid-template-columns: auto 46px 8px 46px; align-items: center; gap: 4px; height: 34px; padding: 0 7px; border: 1px solid #dce4e4; border-radius: 6px; color: #8a979b; background: #fbfcfc; }.range-filter span { font-size: 10px; white-space: nowrap; }.range-filter input { width: 46px; min-width: 0; border: 0; outline: 0; padding: 0; color: #44555d; background: transparent; font-size: 10px; }.range-filter b { color: #b0bbbd; font-weight: 400; }.week-field { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; border: 1px solid #dce4e4; border-radius: 5px; background: #fff; }.week-field span { color: #829095; font-size: 9px; white-space: nowrap; }.week-field select { width: 205px; border: 0; outline: 0; color: #43575e; background: transparent; font: 600 10px "DM Mono", monospace; }
+.source-metric { min-width: 228px; }
+.source-detail-button { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin-top: 3px; padding: 0 7px; border: 1px solid #dce8e5; border-radius: 4px; color: #52706f; background: #f8fbfa; font-size: 9px; }
+.source-detail-button:hover { border-color: #a7cfc4; color: var(--navy); background: #edf6f3; }
+.source-detail-button svg { width: 12px; height: 12px; }
+.ad-detail-modal { width: min(1180px, calc(100vw - 32px)); }
+.ad-detail-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid #e5edeb; border-radius: 6px; }
+.ad-detail-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+.ad-detail-table th { padding: 10px 12px; color: #849298; background: #f8faf9; font-size: 10px; font-weight: 600; text-align: left; white-space: nowrap; }
+.ad-detail-table td { padding: 12px; border-top: 1px solid #edf0f0; color: #64777d; font-size: 10px; white-space: nowrap; }
+.ad-detail-table td strong { color: #425a62; font-size: 10px; }
+.ad-detail-table td:nth-child(3), .ad-detail-table td:nth-child(4) { font-family: "DM Mono", monospace; }
+.auto-close-cell { display: grid; gap: 6px; justify-items: start; align-content: start; min-width: 110px; max-width: 160px; }
+.auto-close-count { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; border-radius: 4px; padding: 2px 6px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.auto-close-count.is-close { color: #bb6256; background: #fff0ed; }
+.auto-close-count.is-open { color: #4b8a77; background: #e6f5f0; }
+.auto-close-empty { color: #9aa6a9; font-size: 9px; white-space: nowrap; }
+.auto-close-detail-button { display: inline-flex; align-items: center; gap: 4px; height: 24px; max-width: 100%; padding: 0 7px; border: 1px solid #dce8e5; border-radius: 4px; color: #52706f; background: #f8fbfa; font-size: 9px; white-space: nowrap; }
+.auto-close-detail-button:hover { border-color: #a7cfc4; color: var(--navy); background: #edf6f3; }
+.auto-close-detail-button svg { width: 12px; height: 12px; flex-shrink: 0; }
+.select-field span, .filter-reset { white-space: nowrap; }
+</style>
+  </head>
+  <body>
+    <div class="app-shell monitor-shell">
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><span>运营控制台</span><i data-lucide="chevron-right" aria-hidden="true"></i><strong>广告监控</strong></div><div class="topbar-actions"><span class="environment-chip"><span class="status-dot"></span>脱敏演示数据</span><button class="icon-button" title="通知" type="button"><i data-lucide="bell" aria-hidden="true"></i><span class="notification-dot"></span></button><button class="icon-button" title="帮助" type="button"><i data-lucide="circle-help" aria-hidden="true"></i></button></div></header>
+        <div class="page-content monitor-content">
+          <section class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>ASIN AD MONITOR</div><h1>ASIN广告监控与接入管理</h1><p class="heading-meta">按店铺 + ASIN 查看完整周期广告表现，维护是否接入广告自动化。</p></div></section>
+
+          <section class="monitor-panel" aria-label="ASIN 广告监控列表">
+            <div class="monitor-filter-row"><label class="search-field"><i data-lucide="search" aria-hidden="true"></i><input id="monitorSearch" type="search" placeholder="搜索店铺、ASIN、品名或运营人员" /></label><label class="select-field"><span>广告来源</span><select id="sourceFilter"><option value="all">全部来源</option><option value="operator">运营人工广告</option><option value="auto">新品自动化自动广告</option><option value="manual">新品自动化手动广告</option><option value="opportunity">自动化捡漏广告</option></select></label><label class="select-field"><span>部门</span><select id="teamFilter"><option value="all">全部部门</option><option>跨境业务A组</option><option>跨境业务B组</option><option>跨境业务C组</option><option>品牌中心</option></select></label><label class="select-field"><span>新品状态</span><select id="lifecycleFilter"><option value="all">全部</option><option value="new">新品</option><option value="established">非新品</option></select></label><label class="select-field"><span>自动化接入</span><select id="accessFilter"><option value="all">全部状态</option><option value="connected">接入自动化</option><option value="excluded">不接入自动化</option></select></label><label class="range-filter"><span>可售</span><input id="availableMin" type="number" min="0" placeholder="最小" /><b>–</b><input id="availableMax" type="number" min="0" placeholder="最大" /></label><label class="range-filter"><span>转化率%</span><input id="cvrMin" type="number" min="0" step="0.1" placeholder="最小" /><b>–</b><input id="cvrMax" type="number" min="0" step="0.1" placeholder="最大" /></label><label class="range-filter"><span>ACOS%</span><input id="acosMin" type="number" min="0" step="0.1" placeholder="最小" /><b>–</b><input id="acosMax" type="number" min="0" step="0.1" placeholder="最大" /></label><label class="range-filter"><span>订单量</span><input id="ordersMin" type="number" min="0" placeholder="最小" /><b>–</b><input id="ordersMax" type="number" min="0" placeholder="最大" /></label><button class="filter-reset" id="resetMonitor" type="button"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>重置</span></button></div>
+            <div class="period-row"><span class="period-label">统计周期</span><div class="period-switch" role="group" aria-label="统计周期"><button class="period-button active" data-period="week" type="button">近一周</button><button class="period-button" data-period="fortnight" type="button">近两周</button><button class="period-button" data-period="month" type="button">近一个月</button></div><span class="period-hint">销售、广告及广告汇总按所选周期同步刷新</span></div>
+            <div class="source-legend"><span>四类广告数据均包含</span><span class="legend-item"><i class="legend-dot operator"></i>运营人工广告</span><span class="legend-item"><i class="legend-dot auto"></i>新品自动化自动广告</span><span class="legend-item"><i class="legend-dot manual"></i>新品自动化手动广告</span><span class="legend-item"><i class="legend-dot opportunity"></i>自动化捡漏广告</span><span class="coverage-note">曝光 · 点击 · 订单 · 转化率 · 广告销售额 · ACOS · 广告花费 · 开启时间 · 平均 CPC</span></div>
+            <div class="monitor-toolbar"><div class="result-summary"><strong id="monitorCount">6</strong> 个店铺 + ASIN <span class="summary-divider"></span><span id="periodSummary">当前：近一周 · 2026.09.02 - 2026.09.08（7天）</span></div><div class="table-actions"><button class="icon-button" id="monitorDensity" title="切换紧凑模式" type="button"><i data-lucide="rows-3" aria-hidden="true"></i></button><button class="icon-button" title="指标说明" type="button"><i data-lucide="circle-help" aria-hidden="true"></i></button></div></div>
+            <div class="monitor-table-wrap"><table class="monitor-table"><thead><tr><th>广告对象</th><th>品名 / 人员</th><th>新品 / 上架时间</th><th>Listing 标签</th><th>ASIN 销售 / 广告汇总</th><th>运营人工广告</th><th>新品自动化自动广告</th><th>新品自动化手动广告</th><th>自动化捡漏广告</th><th>低库存自动关闭</th><th>库存恢复自动开</th><th>接入状态 / 不接入后表现</th><th class="action-col">操作</th></tr></thead><tbody id="monitorBody"></tbody></table><div class="empty-state" id="monitorEmpty" hidden><div class="empty-icon"><i data-lucide="search-x" aria-hidden="true"></i></div><strong>没有匹配的 ASIN</strong><span>调整筛选条件后再试</span></div></div>
+            <div class="table-footer"><span>展示 <strong id="monitorFooterCount">6</strong> 条 · 当前指标为 <span id="footerPeriod">近一周 · 2026.09.02 - 2026.09.08（7天）</span></span><div class="pagination"><button class="page-button active" type="button">1</button><button class="page-button" type="button">2</button><span>…</span><button class="page-button" type="button"><i data-lucide="chevron-right" aria-hidden="true"></i></button></div></div>
+          </section>
+          <footer class="page-footer"><span>广告来源：运营操作记录 · 广告自动化模型 · Amazon Ads 报表 · 数据产品组</span><span class="mono">V1.3 R&amp;D REVIEW PROTOTYPE · 数据截止 2026.09.08</span></footer>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="monitorConfirmBackdrop" hidden>
+      <section class="modal confirm-modal monitor-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="monitorConfirmTitle">
+        <div class="modal-header"><div><div class="eyebrow"><span class="eyebrow-line"></span>AUTOMATION ACCESS</div><h2 id="monitorConfirmTitle">设置不接入自动化</h2></div><button class="icon-button" id="closeMonitorConfirm" title="关闭" type="button"><i data-lucide="x" aria-hidden="true"></i></button></div>
+        <form id="monitorConfirmForm">
+          <div class="confirm-summary" id="monitorConfirmSummary"></div>
+          <label class="form-field"><span>自动化接入状态 <b>*</b></span><select id="monitorConfirmStatus" required><option value="active">不接入自动化</option><option value="pending">接入自动化</option></select></label>
+          <label class="form-field"><span>不接入原因 <b>*</b></span><select id="monitorConfirmReason" required><option value="合规限制">合规限制</option><option value="库存策略">库存策略</option><option value="品牌保护">品牌保护</option><option value="季节性策略">季节性策略</option><option value="成本复核">成本复核</option><option value="其他">其他</option></select></label><label class="form-field"><span>补充说明</span><textarea id="monitorConfirmReasonNote" rows="2" placeholder="请输入补充说明（原因选择“其他”时必填）"></textarea></label>
+          <div class="confirm-modal-note"><i data-lucide="info" aria-hidden="true"></i><span id="monitorConfirmHint">保存后，广告模型将不再处理该店铺 + ASIN；开始时间由系统记录，不设置结束时间。</span></div>
+          <div class="modal-footer"><button class="button secondary" id="cancelMonitorConfirm" type="button">取消</button><button class="button primary" id="monitorConfirmSubmit" type="submit"><i data-lucide="save" aria-hidden="true"></i><span>确认不接入</span></button></div>
+        </form>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="adDetailBackdrop" hidden>
+      <section class="modal ad-detail-modal" role="dialog" aria-modal="true" aria-labelledby="adDetailTitle">
+        <div class="modal-header"><div><div class="eyebrow"><span class="eyebrow-line"></span>AD GROUP BREAKDOWN</div><h2 id="adDetailTitle">广告详情</h2></div><button class="icon-button" id="closeAdDetail" title="关闭" type="button"><i data-lucide="x" aria-hidden="true"></i></button></div>
+        <div class="confirm-summary" id="adDetailSummary"></div>
+        <div class="ad-detail-table-wrap"><table class="ad-detail-table"><thead><tr><th>广告活动</th><th>广告组</th><th>开启时间</th><th>平均 CPC</th><th>广告花费</th><th>广告销售额</th><th>订单</th><th>ACOS</th></tr></thead><tbody id="adDetailBody"></tbody></table></div>
+        <div class="modal-footer"><button class="button secondary" id="closeAdDetailFooter" type="button">关闭</button></div>
+      </section>
+    </div>
+    <div class="toast" id="monitorToast" role="status"></div>
+    <script>window.lucide = window.lucide || { createIcons() {} };</script><script data-bundled="monitor.js">const iconRenderer = window.lucide || { createIcons() {} };
+
+const periodPresets = {
+  week: { label: "近一周", days: 7, factor: 0.12, start: "2026-09-02" },
+  fortnight: { label: "近两周", days: 14, factor: 0.24, start: "2026-08-26" },
+  month: { label: "近一个月", days: 30, factor: 0.5, start: "2026-08-10" },
+};
+
+const monitorRows = [
+  { id: 1, site: "UK", shop: "Demo-UK-Store01", asin: "DEMO-ASIN-001", product: "化妆镜", team: "跨境业务C组", owner: "运营专员A", isNew: true, listedAt: "2026-07-18", listingTags: ["节日 · 中国新年", "属性 · 纯季节品"], available: 0, openedAt: { operator: "2026-07-19", manual: "2026-07-20", auto: "2026-07-18", opportunity: "2026-08-06" }, exemption: "豁免中", reason: "品牌保护", exemptionStart: "2026-08-18", automationDecision: { dailyInventory: { candidateClose: [{ campaignName: "演示关闭活动A1", adGroupName: "演示关闭广告组A1", reasonType: "low_inventory_fallback" }, { campaignName: "演示关闭活动A2", adGroupName: "演示关闭广告组A2", reasonType: "low_inventory_fallback" }], candidateOpen: [] } }, metrics: { sales: [186, 284600], operator: [12840, 42800, 3.33], manual: [9640, 41260, 4.28], auto: [5620, 18900, 3.36], opportunity: [2180, 9620, 4.41] } },
+  { id: 2, site: "US", shop: "Demo-US-Store02", asin: "DEMO-ASIN-002", product: "低价商品组合", team: "跨境业务A组", owner: "运营专员B", isNew: false, listedAt: "2025-11-06", listingTags: ["清货 · 稳定链接"], available: 54, openedAt: { operator: "2025-11-11", manual: "2026-05-03", auto: "2025-11-08", opportunity: "2026-07-14" }, exemption: "正常接入", reason: "", exemptionStart: "", automationDecision: { dailyInventory: { candidateClose: [], candidateOpen: [{ campaignName: "演示恢复活动B1", adGroupName: "演示恢复广告组B1", reasonType: "inventory_recovered" }] } }, metrics: { sales: [304, 362800], operator: [8240, 25180, 3.05], manual: [12480, 52480, 4.21], auto: [10340, 38200, 3.69], opportunity: [3960, 16800, 4.24] } },
+  { id: 3, site: "US", shop: "Demo-US-Store03", asin: "DEMO-ASIN-003", product: "桌面收纳灯", team: "跨境业务B组", owner: "运营专员C", isNew: true, listedAt: "2026-06-29", listingTags: ["节日 · 独立日", "属性 · 日常季节品"], available: 0, openedAt: { operator: "2026-07-01", manual: "2026-07-02", auto: "2026-06-29", opportunity: "2026-07-18" }, exemption: "豁免中", reason: "季节性策略", exemptionStart: "2026-08-05", automationDecision: { dailyInventory: { candidateClose: [{ campaignName: "演示关闭活动C1", adGroupName: "演示关闭广告组C1", reasonType: "low_inventory_fallback" }], candidateOpen: [{ campaignName: "演示恢复活动C1", adGroupName: "演示恢复广告组C1", reasonType: "inventory_recovered" }] } }, metrics: { sales: [228, 198460], operator: [9560, 27640, 2.89], manual: [7320, 30280, 4.14], auto: [4680, 14960, 3.20], opportunity: [2480, 11340, 4.57] } },
+  { id: 4, site: "DE", shop: "Demo-DE-Store04", asin: "DEMO-ASIN-004", product: "USB 集线器", team: "跨境业务B组", owner: "运营专员D", isNew: false, listedAt: "2025-09-14", listingTags: ["属性 · 日常品"], available: 19, openedAt: { operator: "2025-09-20", manual: "2026-04-16", auto: "2025-09-16", opportunity: "2026-08-03" }, exemption: "豁免中", reason: "成本复核", exemptionStart: "2026-07-22", automationDecision: { dailyInventory: { candidateClose: [], candidateOpen: [] } }, metrics: { sales: [172, 145320], operator: [6420, 16840, 2.62], manual: [4260, 14380, 3.38], auto: [3980, 12980, 3.26], opportunity: [1120, 4380, 3.91] } },
+  { id: 5, site: "JP", shop: "Demo-JP-Store05", asin: "DEMO-ASIN-005", product: "户外露营灯", team: "品牌中心", owner: "运营专员E", isNew: true, listedAt: "2026-07-27", listingTags: ["清货 · 清货", "属性 · 纯季节品"], available: 0, openedAt: { operator: "2026-07-28", manual: "2026-07-29", auto: "2026-07-27", opportunity: "2026-08-11" }, exemption: "豁免中", reason: "合规限制", exemptionStart: "2026-08-27", automationDecision: { dailyInventory: { candidateClose: [{ campaignName: "演示关闭活动E1", adGroupName: "演示关闭广告组E1", reasonType: "low_inventory_fallback" }], candidateOpen: [{ campaignName: "演示恢复活动E1", adGroupName: "演示恢复广告组E1", reasonType: "inventory_recovered" }, { campaignName: "演示恢复活动E2", adGroupName: "演示恢复广告组E2", reasonType: "inventory_recovered" }] } }, metrics: { sales: [116, 93840], operator: [5360, 18120, 3.38], manual: [3580, 12540, 3.50], auto: [6220, 22480, 3.61], opportunity: [1840, 7260, 3.95] } },
+  { id: 6, site: "US", shop: "Demo-US-Store03", asin: "DEMO-ASIN-006", product: "桌面台灯", team: "跨境业务B组", owner: "运营专员C", isNew: false, listedAt: "2025-12-18", listingTags: ["属性 · 日常品", "清货 · 清货"], available: 8, openedAt: { operator: "2025-12-23", manual: "2026-05-12", auto: "2025-12-20", opportunity: "2026-07-25" }, exemption: "正常接入", reason: "", exemptionStart: "", automationDecision: { dailyInventory: { candidateClose: [{ campaignName: "演示关闭活动F1", adGroupName: "演示关闭广告组F1", reasonType: "low_inventory_fallback" }], candidateOpen: [{ campaignName: "演示恢复活动F1", adGroupName: "演示恢复广告组F1", reasonType: "inventory_recovered" }] } }, metrics: { sales: [208, 199600], operator: [4860, 13920, 2.86], manual: [9660, 37480, 3.88], auto: [7240, 26480, 3.66], opportunity: [2960, 12240, 4.14] } },
+];
+
+const sourceMeta = {
+  operator: { label: "运营人工广告", cls: "operator", campaigns: ["核心词投放", "竞品定投"], groups: ["核心词 · Exact", "竞品词 · Phrase"] },
+  manual: { label: "新品自动化手动广告", cls: "manual", campaigns: ["新品探索词", "新品竞品词"], groups: ["探索词 · Broad", "竞品词 · Exact"] },
+  auto: { label: "新品自动化自动广告", cls: "auto", campaigns: ["自动投放", "替代商品投放"], groups: ["紧密匹配", "替代商品"] },
+  opportunity: { label: "自动化捡漏广告", cls: "opportunity", campaigns: ["捡漏低价词", "捡漏竞品词"], groups: ["低价词 · Exact", "竞品词 · Broad"] },
+};
+
+const currencyMap = {
+  UK: '£',
+  US: '$',
+  DE: '€',
+  JP: '¥'
+};
+const getCurrency = (site) => currencyMap[site] || '¥';
+
+const storageKey = "asin-ad-automation-access-demo-v1";
+const activeDate = "2026-09-08";
+let selectedPeriod = "week";
+let monitorConfirmId = null;
+
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const money = (value, site) => `${getCurrency(site)}${Math.round(value).toLocaleString("zh-CN")}`;
+const decimalMoney = (value, site) => `${getCurrency(site)}${value.toFixed(2)}`;
+const dateText = (value) => value ? value.replaceAll("-", ".") : "—";
+
+function readExemptionRows() {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey));
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function addDays(value, days) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+function daysSince(value) {
+  return Math.max(1, Math.floor((new Date(`${activeDate}T00:00:00`) - new Date(`${value}T00:00:00`)) / 86400000) + 1);
+}
+
+function currentPeriod() {
+  const preset = periodPresets[selectedPeriod];
+  const end = addDays(preset.start, preset.days - 1);
+  return { label: `${preset.label} · ${dateText(preset.start)} - ${dateText(end)}（${preset.days}天）`, factor: preset.factor, days: preset.days, start: preset.start, end };
+}
+
+function reasonLabel(value) {
+  if (!value) return "";
+  return value === "其他特殊原因" ? "其他" : value;
+}
+
+function getExemptionState(row) {
+  const linked = readExemptionRows().find((item) => item.asin === row.asin && (!item.shop || item.shop === row.shop));
+  if (!linked) {
+    return { status: row.exemption === "豁免中" ? "active" : "pending", reason: reasonLabel(row.reason), reasonDetail: "", period: row.exemptionStart || "" };
+  }
+  return {
+    status: linked.status === "active" ? "active" : "pending",
+    reason: linked.status === "active" ? reasonLabel(linked.reason) : "",
+    reasonDetail: linked.status === "active" ? linked.reasonDetail || "" : "",
+    period: linked.status === "active" ? linked.period || activeDate : "",
+  };
+}
+
+function scaledMetrics(row, key) {
+  const arr = row.metrics[key];
+  if (!Array.isArray(arr) || arr.length < 3) return null;
+  const factor = currentPeriod().factor;
+  const [spend, sales, roas] = arr;
+  const scaledSpend = spend * factor;
+  const scaledSales = sales * factor;
+  const impressions = Math.round(scaledSpend * 12.4);
+  const clicks = Math.round(scaledSpend * 0.62);
+  const orders = Math.max(1, Math.round(scaledSales / 82));
+  return { spend: scaledSpend, sales: scaledSales, roas, impressions, clicks, orders, cvr: orders / Math.max(1, clicks), cpc: scaledSpend / Math.max(1, clicks) };
+}
+
+function emptyMetricCell(meta) {
+  return `<div class="source-metric empty"><div class="source-name"><i class="legend-dot ${meta.cls}"></i>${meta.label}</div><span class="empty-mark">—</span></div>`;
+}
+
+function metricCell(row, key) {
+  const meta = sourceMeta[key];
+  const metric = scaledMetrics(row, key);
+  if (!metric) {
+    return emptyMetricCell(meta);
+  }
+  return `<div class="source-metric"><div class="source-name"><i class="legend-dot ${meta.cls}"></i>${meta.label}</div><div class="metric-grid"><span>曝光 <b>${metric.impressions.toLocaleString("zh-CN")}</b></span><span>点击 <b>${metric.clicks.toLocaleString("zh-CN")}</b></span><span>订单 <b>${metric.orders}</b></span><span>转化率 <b>${(metric.cvr * 100).toFixed(1)}%</b></span><span>广告销售额 <b>${money(metric.sales, row.site)}</b></span><span>ACOS <b>${(100 / metric.roas).toFixed(1)}%</b></span><span>广告花费 <b>${money(metric.spend, row.site)}</b></span><span>开启时间 <b>${dateText(row.openedAt[key])}</b></span><span>平均 CPC <b>${decimalMoney(metric.cpc, row.site)}</b></span></div><button class="source-detail-button" data-ad-detail="${key}" data-id="${row.id}" type="button"><i data-lucide="list-tree"></i><span>查看详情</span></button></div>`;
+}
+
+function productLifecycleCell(row) {
+  const days = daysSince(row.listedAt);
+  const label = row.isNew ? "新品" : "非新品";
+  return `<div class="lifecycle-cell"><span class="lifecycle-pill ${row.isNew ? "is-new" : "is-established"}">${label}</span><strong>上架 ${dateText(row.listedAt)}</strong><small>上架第 ${days} 天</small></div>`;
+}
+
+function listingTagsCell(row) {
+  return `<div class="listing-tags">${row.listingTags.map((tag) => {
+    const category = tag.split(" · ")[0];
+    const cls = category === "节日" ? "holiday" : category === "清货" ? "clearance" : "attribute";
+    return `<span class="tag-chip ${cls}">${tag}</span>`;
+  }).join("")}</div>`;
+}
+
+function aggregateMetrics(row) {
+  return Object.keys(sourceMeta).reduce((total, key) => {
+    const metric = scaledMetrics(row, key);
+    if (!metric) return total;
+    total.impressions += metric.impressions;
+    total.clicks += metric.clicks;
+    total.orders += metric.orders;
+    total.spend += metric.spend;
+    total.sales += metric.sales;
+    return total;
+  }, { impressions: 0, clicks: 0, orders: 0, spend: 0, sales: 0 });
+}
+
+function sourceHasData(row, key) {
+  const metric = row.metrics[key];
+  return Array.isArray(metric) && Number(metric[0]) > 0;
+}
+
+function salesCell(row) {
+  const factor = currentPeriod().factor;
+  const salesArr = row.metrics.sales;
+  const units = Math.round((Array.isArray(salesArr) && salesArr[0] ? salesArr[0] : 0) * factor);
+  const revenue = (Array.isArray(salesArr) && salesArr[1] ? salesArr[1] : 0) * factor;
+  const ad = aggregateMetrics(row);
+  const cvr = ad.orders / Math.max(1, ad.clicks);
+  const acos = ad.spend / Math.max(1, ad.sales);
+  return `<div class="sales-cell"><strong>${money(revenue, row.site)}</strong><span>${units} 件 · ${currentPeriod().label}</span><small>销售订单 ${Math.max(1, Math.round(units * .82))}</small><span class="available-count ${row.available === 0 ? "is-zero" : ""}">可售 ${row.available}</span><div class="ad-summary"><b>广告汇总</b><span>广告销售额 ${money(ad.sales, row.site)} · 订单 ${ad.orders} · 转化率 ${(cvr * 100).toFixed(1)}%</span><span>ACOS ${(acos * 100).toFixed(1)}% · 花费 ${money(ad.spend, row.site)}</span></div></div>`;
+}
+
+function getDailyInventory(row) {
+  const inventory = row && row.automationDecision && row.automationDecision.dailyInventory;
+  const candidateClose = inventory && Array.isArray(inventory.candidateClose) ? inventory.candidateClose : [];
+  const candidateOpen = inventory && Array.isArray(inventory.candidateOpen) ? inventory.candidateOpen : [];
+  return { candidateClose, candidateOpen };
+}
+
+function getVisibleAutoCandidates(row, state) {
+  const inventory = getDailyInventory(row);
+  const automationConnected = state.status !== "active";
+  if (!automationConnected) {
+    return { close: [], open: [], automationConnected };
+  }
+  return { close: inventory.candidateClose, open: inventory.candidateOpen, automationConnected };
+}
+
+function inventoryReasonLabel(reasonType) {
+  if (reasonType === "low_inventory_fallback") return "低库存";
+  if (reasonType === "inventory_recovered") return "库存恢复";
+  return reasonType || "—";
+}
+
+function autoDecisionCell(row, state, kind) {
+  if (state.status === "active") {
+    return `<div class="auto-close-cell"><span class="status-pill status-pending">不接入自动化</span></div>`;
+  }
+  const visible = getVisibleAutoCandidates(row, state);
+  const items = kind === "close" ? visible.close : visible.open;
+  const label = kind === "close" ? "待关闭" : "待开启";
+  const badgeClass = kind === "close" ? "is-close" : "is-open";
+  let inner = "";
+  if (items.length > 0) {
+    inner += `<span class="auto-close-count ${badgeClass}">${label} ${items.length}</span>`;
+    inner += `<button class="auto-close-detail-button" data-auto-detail-id="${row.id}" data-auto-detail-kind="${kind}" type="button"><i data-lucide="list-tree"></i><span>查看详情</span></button>`;
+  } else {
+    inner += `<span class="auto-close-empty">暂无</span>`;
+  }
+  return `<div class="auto-close-cell">${inner}</div>`;
+}
+
+function getAutoCloseDetailItems(row, state) {
+  const visible = getVisibleAutoCandidates(row, state);
+  const closeItems = visible.close.map((item) => ({
+    statusType: "待自动关闭",
+    campaignName: (item && item.campaignName) || "—",
+    adGroupName: (item && item.adGroupName) || "—",
+    reasonLabel: inventoryReasonLabel(item && item.reasonType),
+  }));
+  const openItems = visible.open.map((item) => ({
+    statusType: "待自动开启",
+    campaignName: (item && item.campaignName) || "—",
+    adGroupName: (item && item.adGroupName) || "—",
+    reasonLabel: inventoryReasonLabel(item && item.reasonType),
+  }));
+  return [...closeItems, ...openItems];
+}
+
+function openAutoCloseDetail(id, kind) {
+  const row = monitorRows.find((item) => item.id === id);
+  if (!row) return;
+  const state = getExemptionState(row);
+  if (state.status === "active") return;
+  const visible = getVisibleAutoCandidates(row, state);
+  const items = getAutoCloseDetailItems(row, state).filter((item) => kind === "close" ? item.statusType === "待自动关闭" : item.statusType === "待自动开启");
+  const headRow = document.querySelector("#adDetailBackdrop thead tr");
+  if (headRow) {
+    headRow.innerHTML = "<th>状态类型</th><th>广告活动</th><th>广告组</th><th>原因类型</th>";
+  }
+  $("#adDetailTitle").textContent = kind === "close" ? "低库存自动关闭详情" : "库存恢复自动开详情";
+  $("#adDetailSummary").innerHTML = `<strong>${row.shop} · ${row.product}</strong><span>${row.asin} · ${kind === "close" ? `待关闭 ${visible.close.length}` : `待开启 ${visible.open.length}`} · ${currentPeriod().label} · 字段取值联系数据产品组</span>`;
+  $("#adDetailBody").innerHTML = items.map((item) => `<tr><td><strong>${item.statusType}</strong></td><td><strong>${item.campaignName}</strong></td><td>${item.adGroupName}</td><td>${item.reasonLabel}</td></tr>`).join("");
+  $("#adDetailBackdrop").hidden = false;
+  iconRenderer.createIcons();
+}
+
+function daysBetweenInclusive(start, end) {
+  if (!start || !end || start > end) return 0;
+  return Math.floor((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000) + 1;
+}
+
+function postExclusionMetrics(row, state) {
+  const period = currentPeriod();
+  const start = state.period > period.start ? state.period : period.start;
+  const days = daysBetweenInclusive(start, period.end);
+  if (!days) return null;
+  const share = Math.min(1, days / period.days);
+  const total = aggregateMetrics(row);
+  const orders = Math.round(total.orders * share);
+  const clicks = Math.round(total.clicks * share);
+  const sales = total.sales * share;
+  const spend = total.spend * share;
+  return { days, orders, sales, spend, cvr: clicks ? orders / clicks : null, acos: sales ? spend / sales : null };
+}
+
+function exemptionCell(row, state) {
+  if (state.status !== "active") {
+    return `<div class="exemption-cell"><span class="status-pill status-pending">接入自动化</span><small>广告模型按既有规则处理</small></div>`;
+  }
+  const start = state.period || activeDate;
+  const metrics = postExclusionMetrics(row, state);
+  const note = state.reasonDetail ? `补充说明：${state.reasonDetail}` : "";
+  const performance = metrics ? `<span class="exemption-performance">不接入后 ${metrics.days} 天<br />广告销售额 ${money(metrics.sales, row.site)} · 订单 ${metrics.orders}<br />转化率 ${metrics.cvr === null ? "—" : `${(metrics.cvr * 100).toFixed(1)}%`} · ACOS ${metrics.acos === null ? "—" : `${(metrics.acos * 100).toFixed(1)}%`}<br />广告花费 ${money(metrics.spend, row.site)}</span>` : `<span class="exemption-performance">当前周期内暂无不接入后数据</span>`;
+  return `<div class="exemption-cell"><span class="status-pill status-active">不接入自动化</span><small>${state.reason || "其他"}</small>${note ? `<small class="exemption-note">${note}</small>` : ""}<span class="exemption-time">开始 ${dateText(start)} · 已 ${daysSince(start)} 天</span>${performance}</div>`;
+}
+
+function actionCell(row, state) {
+  const exempt = state.status === "active";
+  return `<div class="monitor-action-status"><span class="status-pill ${exempt ? "status-active" : "status-pending"}">${exempt ? "不接入自动化" : "接入自动化"}</span><button class="row-action monitor-exemption" data-id="${row.id}" type="button"><i data-lucide="${exempt ? "sliders-horizontal" : "shield-off"}"></i><span>${exempt ? "修改 / 恢复" : "设置不接入"}</span></button></div>`;
+}
+
+function adDetailRows(row, key) {
+  const metric = scaledMetrics(row, key);
+  if (!metric) return [];
+  const meta = sourceMeta[key];
+  const shares = [0.62, 0.38];
+  return shares.map((share, index) => {
+    const clicks = Math.max(1, Math.round(metric.clicks * share));
+    const spend = metric.spend * share;
+    return {
+      campaign: `${row.product} · ${meta.campaigns[index]}`,
+      group: meta.groups[index],
+      openedAt: addDays(row.openedAt[key], index * 3),
+      spend,
+      sales: metric.sales * share,
+      orders: Math.max(1, Math.round(metric.orders * share)),
+      cpc: spend / clicks,
+      acos: 100 / metric.roas,
+      operationRequirement: index === 0 ? "重点运营" : "常规运营",
+      fixedStartAd: index === 0 ? "是" : "否",
+      minimumPrice: spend / clicks * 0.72,
+      onePercentPrice: spend / clicks * 0.81,
+      categoryMinimumPrice: spend / clicks * 0.94,
+    };
+  });
+}
+
+function openAdDetail(id, key) {
+  const row = monitorRows.find((item) => item.id === id);
+  const meta = sourceMeta[key];
+  if (!row || !meta) return;
+  const details = adDetailRows(row, key);
+  const headRow = document.querySelector("#adDetailBackdrop thead tr");
+  const isNewProductAutomation = key === "auto" || key === "manual";
+  const isOpportunity = key === "opportunity";
+  const extraHeaders = isNewProductAutomation
+    ? "<th>运营要求</th><th>固定0.2起始广告</th>"
+    : isOpportunity
+      ? "<th>最低价</th><th>1%价格</th><th>类目最低价</th>"
+      : "";
+  if (headRow) {
+    headRow.innerHTML = `<th>广告活动</th><th>广告组</th>${extraHeaders}<th>开启时间</th><th>平均 CPC</th><th>广告花费</th><th>广告销售额</th><th>订单</th><th>ACOS</th>`;
+  }
+  $("#adDetailTitle").textContent = `${meta.label}详情`;
+  $("#adDetailSummary").innerHTML = `<strong>${row.shop} · ${row.product}</strong><span>${row.asin} · ${row.team} · ${row.owner} · ${currentPeriod().label}${isNewProductAutomation || isOpportunity ? " · 新增字段为演示值，实际取值联系数据产品组" : ""}</span>`;
+  $("#adDetailBody").innerHTML = details.map((item) => {
+    const extraCells = isNewProductAutomation
+      ? `<td>${item.operationRequirement}</td><td>${item.fixedStartAd}</td>`
+      : isOpportunity
+        ? `<td>${decimalMoney(item.minimumPrice, row.site)}</td><td>${decimalMoney(item.onePercentPrice, row.site)}</td><td>${decimalMoney(item.categoryMinimumPrice, row.site)}</td>`
+        : "";
+    return `<tr><td><strong>${item.campaign}</strong></td><td>${item.group}</td>${extraCells}<td>${dateText(item.openedAt)}</td><td>${decimalMoney(item.cpc, row.site)}</td><td>${money(item.spend, row.site)}</td><td>${money(item.sales, row.site)}</td><td>${item.orders}</td><td>${item.acos.toFixed(1)}%</td></tr>`;
+  }).join("");
+  $("#adDetailBackdrop").hidden = false;
+  iconRenderer.createIcons();
+}
+
+function closeAdDetail() {
+  $("#adDetailBackdrop").hidden = true;
+}
+
+function rangeValue(id) { const value = $("#" + id).value; return value === "" ? null : Number(value); }
+function inRange(value, [min, max]) { return (min === null || value >= min) && (max === null || value <= max); }
+function currentFilteredRows() {
+  const query = $("#monitorSearch").value.trim().toLowerCase();
+  const source = $("#sourceFilter").value;
+  const team = $("#teamFilter").value;
+  const lifecycle = $("#lifecycleFilter").value;
+  const access = $("#accessFilter").value;
+  const ranges = {
+    available: [rangeValue("availableMin"), rangeValue("availableMax")],
+    cvr: [rangeValue("cvrMin"), rangeValue("cvrMax")],
+    acos: [rangeValue("acosMin"), rangeValue("acosMax")],
+    orders: [rangeValue("ordersMin"), rangeValue("ordersMax")],
+  };
+  return monitorRows.filter((row) => {
+    const state = getExemptionState(row);
+    const ad = aggregateMetrics(row);
+    const cvr = ad.orders / Math.max(1, ad.clicks) * 100;
+    const acos = ad.spend / Math.max(1, ad.sales) * 100;
+    const haystack = [row.shop, row.site, row.asin, row.product, row.team, row.owner, ...row.listingTags, state.reason].join(" ").toLowerCase();
+    return (!query || haystack.includes(query)) && (source === "all" || sourceHasData(row, source)) && (team === "all" || row.team === team) && (lifecycle === "all" || (lifecycle === "new" ? row.isNew : !row.isNew)) && (access === "all" || (access === "excluded" ? state.status === "active" : state.status === "pending")) && inRange(row.available, ranges.available) && inRange(cvr, ranges.cvr) && inRange(acos, ranges.acos) && inRange(ad.orders, ranges.orders);
+  });
+}
+function renderMonitor() {
+  const filtered = currentFilteredRows();
+  $("#monitorBody").innerHTML = filtered.map((row) => {
+    const state = getExemptionState(row);
+    return `<tr><td><div class="object-cell"><div class="object-mark">${row.site}</div><div class="object-copy"><strong>${row.shop}</strong><span><span>${row.asin}</span><span class="site-tag">${row.site}</span></span></div></div></td><td><div class="product-cell"><strong>${row.product}</strong><span>${row.team}</span><small>${row.owner}</small></div></td><td>${productLifecycleCell(row)}</td><td>${listingTagsCell(row)}</td><td>${salesCell(row)}</td><td>${metricCell(row, "operator")}</td><td>${metricCell(row, "auto")}</td><td>${metricCell(row, "manual")}</td><td>${metricCell(row, "opportunity")}</td><td>${autoDecisionCell(row, state, "close")}</td><td>${autoDecisionCell(row, state, "open")}</td><td>${exemptionCell(row, state)}</td><td class="action-col">${actionCell(row, state)}</td></tr>`;
+  }).join("");
+  $("#monitorCount").textContent = filtered.length;
+  $("#monitorFooterCount").textContent = filtered.length;
+  $("#monitorEmpty").hidden = filtered.length > 0;
+  $("#periodSummary").textContent = `当前：${currentPeriod().label}`;
+  $("#footerPeriod").textContent = currentPeriod().label;
+  $$(".period-button").forEach((button) => button.classList.toggle("active", button.dataset.period === selectedPeriod));
+  iconRenderer.createIcons();
+  $$(".monitor-exemption").forEach((button) => button.addEventListener("click", () => openMonitorConfirm(Number(button.dataset.id))));
+  $$(".source-detail-button").forEach((button) => button.addEventListener("click", () => openAdDetail(Number(button.dataset.id), button.dataset.adDetail)));
+  $$("[data-auto-detail-id]").forEach((button) => button.addEventListener("click", () => openAutoCloseDetail(Number(button.getAttribute("data-auto-detail-id")), button.getAttribute("data-auto-detail-kind"))));
+}
+
+function openMonitorConfirm(id) {
+  const row = monitorRows.find((item) => item.id === id);
+  if (!row) return;
+  const state = getExemptionState(row);
+  const exempt = state.status === "active";
+  monitorConfirmId = id;
+  $("#monitorConfirmTitle").textContent = exempt ? "修改自动化接入状态" : "设置不接入自动化";
+  $("#monitorConfirmSubmit span").textContent = exempt ? "保存更改" : "确认不接入";
+  $("#monitorConfirmSummary").innerHTML = `<strong>${row.shop} · ${row.product}</strong><span>${row.asin} · ${row.team} · 店铺 + ASIN</span>`;
+  $("#monitorConfirmStatus").value = "active";
+  $("#monitorConfirmReason").value = state.reason || "其他";
+  $("#monitorConfirmReasonNote").value = state.reasonDetail || "";
+  toggleMonitorConfirmFields();
+  $("#monitorConfirmBackdrop").hidden = false;
+  iconRenderer.createIcons();
+}
+
+function closeMonitorConfirm() {
+  $("#monitorConfirmBackdrop").hidden = true;
+  monitorConfirmId = null;
+}
+
+function toggleMonitorConfirmFields() {
+  const exempt = $("#monitorConfirmStatus").value === "active";
+  $("#monitorConfirmReason").disabled = !exempt;
+  $("#monitorConfirmReasonNote").disabled = !exempt;
+  if (!exempt) {
+    $("#monitorConfirmReasonNote").value = "";
+  }
+  $("#monitorConfirmHint").textContent = exempt ? "保存后，广告模型将不再处理该店铺 + ASIN；开始时间由系统记录，不设置结束时间。" : "恢复后，广告模型将重新按既有规则处理该店铺 + ASIN。";
+}
+
+function persistExemption(row, status, reason, reasonDetail) {
+  const rows = readExemptionRows();
+  const index = rows.findIndex((item) => item.asin === row.asin && (!item.shop || item.shop === row.shop));
+  const current = index >= 0 ? rows[index] : { id: row.id, shop: row.shop, site: row.site, asin: row.asin, productName: row.product, department: row.team, owner: "", listingTags: [] };
+  const next = {
+    ...current,
+    status,
+    reason: status === "active" ? reasonLabel(reason) : "",
+    reasonDetail: status === "active" ? reasonDetail : "",
+    period: status === "active" ? (current.status === "active" && current.period ? current.period : activeDate) : "",
+  };
+  if (index >= 0) rows[index] = next;
+  else rows.push(next);
+  localStorage.setItem(storageKey, JSON.stringify(rows));
+}
+
+function submitMonitorConfirm(event) {
+  event.preventDefault();
+  if (!monitorConfirmId) return;
+  const row = monitorRows.find((item) => item.id === monitorConfirmId);
+  if (!row) return;
+  const status = $("#monitorConfirmStatus").value;
+  const exempt = status === "active";
+  const reason = exempt ? $("#monitorConfirmReason").value : "";
+  const reasonDetail = exempt ? $("#monitorConfirmReasonNote").value.trim() : "";
+  if (exempt && reason === "其他" && !reasonDetail) {
+    showToast("请填写补充说明（原因为“其他”时必填）");
+    return;
+  }
+  persistExemption(row, status, reason, reasonDetail);
+  closeMonitorConfirm();
+  renderMonitor();
+  showToast(exempt ? `已设置为不接入自动化：${reason}` : "已恢复接入自动化");
+}
+
+function showToast(message) {
+  const toast = $("#monitorToast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function resetMonitor() {
+  $("#monitorSearch").value = "";
+  $("#sourceFilter").value = "all";
+  $("#teamFilter").value = "all";
+  $("#lifecycleFilter").value = "all";
+  $("#accessFilter").value = "all";
+  ["availableMin", "availableMax", "cvrMin", "cvrMax", "acosMin", "acosMax", "ordersMin", "ordersMax"].forEach((id) => { $("#" + id).value = ""; });
+  selectedPeriod = "week";
+  renderMonitor();
+}
+
+$("#monitorSearch").addEventListener("input", renderMonitor);
+["sourceFilter", "teamFilter", "lifecycleFilter", "accessFilter"].forEach((id) => $("#" + id).addEventListener("change", renderMonitor));
+["availableMin", "availableMax", "cvrMin", "cvrMax", "acosMin", "acosMax", "ordersMin", "ordersMax"].forEach((id) => $("#" + id).addEventListener("input", renderMonitor));
+$$(".period-button").forEach((button) => button.addEventListener("click", () => {
+  selectedPeriod = button.dataset.period;
+  renderMonitor();
+}));
+$("#resetMonitor").addEventListener("click", resetMonitor);
+$("#monitorDensity").addEventListener("click", () => document.body.classList.toggle("compact-table"));
+$("#monitorConfirmStatus").addEventListener("change", toggleMonitorConfirmFields);
+$("#closeMonitorConfirm").addEventListener("click", closeMonitorConfirm);
+$("#cancelMonitorConfirm").addEventListener("click", closeMonitorConfirm);
+$("#monitorConfirmBackdrop").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeMonitorConfirm(); });
+$("#monitorConfirmForm").addEventListener("submit", submitMonitorConfirm);
+$("#closeAdDetail").addEventListener("click", closeAdDetail);
+$("#closeAdDetailFooter").addEventListener("click", closeAdDetail);
+$("#adDetailBackdrop").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeAdDetail(); });
+window.addEventListener("storage", renderMonitor);
+
+iconRenderer.createIcons();
+renderMonitor();
+</script>
+  </body>
+</html>

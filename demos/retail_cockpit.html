@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全渠道连锁零售经营诊断与利润费用桥驾驶舱（合成演示数据）</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #191919;
+  --muted: #666666;
+  --s1: #257de0;   /* dataviz validated slot 1 blue */
+  --s2: #f47230;   /* dataviz validated slot 2 orange */
+  --s3: #00b894;   /* dataviz validated slot 3 aqua */
+  --good: #006c10;
+  --good-bg: #e7f6ea;
+  --crit: #dc3c3d;
+  --crit-bg: #fdecec;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wrap { max-width: 1540px; margin: 0 auto; padding: 18px 22px 24px; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.title-box h1 { margin: 0; font-size: 21px; font-weight: 700; color: #0f172a; }
+.title-box p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+.controls { display: flex; gap: 10px; align-items: center; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #eaf3fd; color: #1757ac; font-weight: 600; font-size: 11.5px;
+  padding: 5px 10px; border-radius: 99px; border: 1px solid #bfdbfe;
+}
+select {
+  border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px;
+  background: #fff; color: var(--text); font: inherit; font-size: 12px; cursor: pointer;
+}
+.kpis {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 14px;
+}
+.kpi {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px; position: relative;
+}
+.kpi::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 2px; background: var(--s1);
+}
+.kpi.warn::before { background: var(--crit); }
+.kpi.accent::before { background: var(--s3); }
+.kpi-label { font-size: 11.5px; color: var(--muted); }
+.kpi-val { font-size: 22px; font-weight: 700; margin: 4px 0 3px; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.badge {
+  display: inline-block; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 11px;
+}
+.badge.up { background: var(--good-bg); color: var(--good); }
+.badge.down { background: var(--crit-bg); color: var(--crit); }
+.grid-2 {
+  display: grid; grid-template-columns: 1.08fr 1fr; gap: 14px; margin-bottom: 14px;
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px;
+}
+.card-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 8px; gap: 10px;
+}
+.card-title { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0; }
+.card-sub { font-size: 11.5px; color: var(--muted); }
+.legend {
+  display: flex; gap: 14px; align-items: center; font-size: 11.5px; color: var(--text);
+  margin-bottom: 6px; flex-wrap: wrap;
+}
+.leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.dot.round { border-radius: 50%; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grid-line { stroke: #e5e7eb; stroke-width: 1; }
+.axis-text { fill: #666666; font-size: 11px; }
+.data-label { fill: #191919; font-size: 11px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  text-align: left; padding: 7px 8px; background: #f8fafc;
+  border-bottom: 1.5px solid #cbd5e1; color: #334155; font-weight: 700;
+}
+td {
+  padding: 6.5px 8px; border-bottom: 1px solid #eef2f6; font-variant-numeric: tabular-nums;
+}
+tr:hover td { background: #f8fafc; }
+.num { text-align: right; }
+.neg { color: var(--crit); font-weight: 700; }
+.pos { color: var(--good); font-weight: 700; }
+.insight-bar {
+  background: #f8fafc; border-left: 3.5px solid var(--s1);
+  padding: 9px 13px; border-radius: 0 6px 6px 0; font-size: 12px;
+  color: #1e293b; margin-bottom: 14px;
+}
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 99; display: none;
+  background: rgba(15, 23, 42, 0.94); color: #fff; padding: 7px 10px;
+  border-radius: 6px; font-size: 11.5px; line-height: 1.5;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title-box">
+      <h1>全渠道连锁零售经营诊断与利润费用桥驾驶舱</h1>
+      <p>统计口径：2026-Q3（12个完整自然周）对比 2025-Q3 同周对齐 ｜ 覆盖 4 大区 68 家门店（48 家可比老店 SSS + 20 家新店）</p>
+    </div>
+    <div class="controls">
+      <span class="chip">脱敏合成演示数据 · Python 自动化构建</span>
+      <select id="regionFilter" aria-label="大区筛选">
+        <option value="ALL">全部大区（48家可比老店）</option>
+        <option value="西南大区">西南大区</option>
+        <option value="华北大区">华北大区</option>
+        <option value="华东大区">华东大区</option>
+        <option value="华南大区">华南大区</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="insight-bar">
+    <strong>核心经营判断：</strong>本季总盘营收同比增长 <strong id="ins-total"></strong>，但增长完全由 20 家新开门店拉动；剥离新店后，<strong>48 家可比老店（SSS）营收同比 <span id="ins-sss"></span>、净利同比 <span id="ins-np"></span></strong>。利润费用桥证实：除毛利规模下滑外，<strong>营销费用率抬升与租金刚性上涨</strong>贡献了主要净利侵蚀，风险高度集中在华南、华东部分高危老店。
+  </div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">可比老店（SSS）利润费用瀑布桥（万元）</h2>
+        <span class="card-sub">严格闭合：2025-Q3 净利 + 5项驱动变动 = 2026-Q3 净利</span>
+      </div>
+      <div class="legend">
+        <span class="leg-item"><i class="dot" style="background:var(--s1)"></i>期初/期末净利基准</span>
+        <span class="leg-item"><i class="dot" style="background:var(--crit)"></i>利润负向侵蚀</span>
+        <span class="leg-item"><i class="dot" style="background:var(--s3)"></i>利润正向贡献</span>
+      </div>
+      <svg id="waterfallSvg" viewBox="0 0 680 250"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">12 周营收走势：总盘增长 vs 可比老店承压（万元）</h2>
+        <span class="card-sub">单 Y 轴同单位直接对比，识别扩张掩盖存量风险</span>
+      </div>
+      <div class="legend">
+        <span class="leg-item"><i class="dot" style="background:var(--s1)"></i>2026 总盘营收（含新店）</span>
+        <span class="leg-item"><i class="dot" style="background:var(--s2)"></i>2026 可比老店（SSS）</span>
+        <span class="leg-item"><i class="dot" style="background:#94a3b8"></i>2025 同期老店基准</span>
+      </div>
+      <svg id="trendSvg" viewBox="0 0 640 250"></svg>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">48 家可比老店坪效 vs 净利率诊断矩阵</h2>
+        <span class="card-sub">按 3 级城市着色（满足全对色盲安全上限），虚线为老店均值</span>
+      </div>
+      <div class="legend">
+        <span class="leg-item"><i class="dot round" style="background:var(--s1)"></i>一线城市</span>
+        <span class="leg-item"><i class="dot round" style="background:var(--s2)"></i>新一线城市</span>
+        <span class="leg-item"><i class="dot round" style="background:var(--s3)"></i>二三线城市</span>
+      </div>
+      <svg id="scatterSvg" viewBox="0 0 680 255"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">高危预警门店整改优先级清单（Top 8 净利下滑老店）</h2>
+        <span class="card-sub">按同店净利同比变动排序，直接下发大区督导复核</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>门店</th><th>大区/城市</th><th class="num">本季营收</th><th class="num">营收同比</th><th class="num">净利率</th><th class="num">净利变动</th>
+          </tr>
+        </thead>
+        <tbody id="alertBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const DATA = {"kpi": {"total_rev": 19144.0, "total_rev_yoy": 23.8, "sss_rev": 14886.7, "sss_rev_yoy": -3.8, "new_store_rev": 4257.3, "total_np": 3407.4, "sss_np": 2903.1, "sss_np_yoy": -22.4, "sss_margin_ty": 19.5, "sss_margin_ly": 24.2, "mkt_ratio_ty": 9.4, "mkt_ratio_ly": 7.2, "store_count_sss": 48, "store_count_new": 20}, "bridge": [{"label": "2025-Q3 老店净利", "value": 3738.8, "type": "base"}, {"label": "毛利规模变动", "value": -340.0, "type": "delta"}, {"label": "租金刚性变动", "value": -77.8, "type": "delta"}, {"label": "人工成本变动", "value": -100.2, "type": "delta"}, {"label": "营销投放变动", "value": -285.7, "type": "delta"}, {"label": "损耗折旧变动", "value": -31.9, "type": "delta"}, {"label": "2026-Q3 老店净利", "value": 2903.1, "type": "total"}], "weekly": [{"week": "W01", "ty_total": 1498.9, "ty_sss": 1160.1, "ly_sss": 1207.8}, {"week": "W02", "ty_total": 1594.1, "ty_sss": 1241.1, "ly_sss": 1294.3}, {"week": "W03", "ty_total": 1685.8, "ty_sss": 1313.2, "ly_sss": 1367.1}, {"week": "W04", "ty_total": 1753.5, "ty_sss": 1364.3, "ly_sss": 1428.8}, {"week": "W05", "ty_total": 1767.9, "ty_sss": 1373.4, "ly_sss": 1445.1}, {"week": "W06", "ty_total": 1776.6, "ty_sss": 1386.3, "ly_sss": 1423.9}, {"week": "W07", "ty_total": 1692.1, "ty_sss": 1310.8, "ly_sss": 1364.0}, {"week": "W08", "ty_total": 1598.0, "ty_sss": 1245.6, "ly_sss": 1297.5}, {"week": "W09", "ty_total": 1492.7, "ty_sss": 1160.0, "ly_sss": 1208.5}, {"week": "W10", "ty_total": 1437.4, "ty_sss": 1114.8, "ly_sss": 1146.0}, {"week": "W11", "ty_total": 1403.8, "ty_sss": 1093.7, "ly_sss": 1140.1}, {"week": "W12", "ty_total": 1443.1, "ty_sss": 1123.3, "ly_sss": 1143.9}], "regions": [{"region": "西南大区", "total_rev": 4603.3, "sss_rev_yoy": -3.6, "sss_np_yoy": -23.5, "np_margin": 18.3}, {"region": "华北大区", "total_rev": 4927.2, "sss_rev_yoy": -3.8, "sss_np_yoy": -21.2, "np_margin": 20.6}, {"region": "华东大区", "total_rev": 5576.5, "sss_rev_yoy": -4.1, "sss_np_yoy": -22.5, "np_margin": 20.2}, {"region": "华南大区", "total_rev": 4037.0, "sss_rev_yoy": -3.3, "sss_np_yoy": -22.6, "np_margin": 18.5}], "scatter": [{"store_id": "ST-001", "store_name": "西南二三01号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.35, "np_margin": 18.7, "rev_yoy": -1.2, "np_delta": -16.2, "revenue": 347.1}, {"store_id": "ST-002", "store_name": "华东新一02号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.66, "np_margin": 20.8, "rev_yoy": -6.4, "np_delta": -13.4, "revenue": 197.0}, {"store_id": "ST-003", "store_name": "华南二三03号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.54, "np_margin": 21.2, "rev_yoy": -3.4, "np_delta": -19.1, "revenue": 371.3}, {"store_id": "ST-004", "store_name": "华北新一04号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.98, "np_margin": 22.0, "rev_yoy": -2.3, "np_delta": -20.0, "revenue": 419.6}, {"store_id": "ST-005", "store_name": "西南一线05号店", "region": "西南大区", "city_tier": "一线城市", "rev_per_sqm": 3.8, "np_margin": 20.1, "rev_yoy": -4.0, "np_delta": -15.1, "revenue": 277.2}, {"store_id": "ST-006", "store_name": "华东新一06号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 3.04, "np_margin": 21.4, "rev_yoy": -3.5, "np_delta": -25.6, "revenue": 489.9}, {"store_id": "ST-007", "store_name": "华南二三07号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.2, "np_margin": 19.3, "rev_yoy": -2.3, "np_delta": -12.5, "revenue": 274.9}, {"store_id": "ST-008", "store_name": "华北新一08号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.53, "np_margin": 20.4, "rev_yoy": -6.7, "np_delta": -26.0, "revenue": 367.0}, {"store_id": "ST-009", "store_name": "西南二三09号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.19, "np_margin": 17.7, "rev_yoy": -5.0, "np_delta": -20.9, "revenue": 323.6}, {"store_id": "ST-010", "store_name": "华东一线10号店", "region": "华东大区", "city_tier": "一线城市", "rev_per_sqm": 2.8, "np_margin": 17.4, "rev_yoy": -2.2, "np_delta": -15.4, "revenue": 313.6}, {"store_id": "ST-011", "store_name": "华南二三11号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.0, "np_margin": 17.2, "rev_yoy": -2.7, "np_delta": -16.9, "revenue": 326.4}, {"store_id": "ST-012", "store_name": "华北新一12号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.77, "np_margin": 21.4, "rev_yoy": -2.5, "np_delta": -12.4, "revenue": 262.7}, {"store_id": "ST-013", "store_name": "西南二三13号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.53, "np_margin": 19.2, "rev_yoy": -2.7, "np_delta": -19.9, "revenue": 408.0}, {"store_id": "ST-014", "store_name": "华东新一14号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.9, "np_margin": 21.7, "rev_yoy": -5.8, "np_delta": -15.0, "revenue": 226.2}, {"store_id": "ST-015", "store_name": "华南一线15号店", "region": "华南大区", "city_tier": "一线城市", "rev_per_sqm": 3.49, "np_margin": 20.3, "rev_yoy": -3.4, "np_delta": -19.5, "revenue": 366.9}, {"store_id": "ST-016", "store_name": "华北新一16号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 3.13, "np_margin": 21.7, "rev_yoy": -5.8, "np_delta": -34.1, "revenue": 496.9}, {"store_id": "ST-017", "store_name": "西南二三17号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.07, "np_margin": 18.6, "rev_yoy": -4.0, "np_delta": -11.9, "revenue": 205.3}, {"store_id": "ST-018", "store_name": "华东新一18号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.91, "np_margin": 21.1, "rev_yoy": -5.6, "np_delta": -26.6, "revenue": 381.7}, {"store_id": "ST-019", "store_name": "华南二三19号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.25, "np_margin": 19.6, "rev_yoy": -3.9, "np_delta": -14.3, "revenue": 256.2}, {"store_id": "ST-020", "store_name": "华北一线20号店", "region": "华北大区", "city_tier": "一线城市", "rev_per_sqm": 3.77, "np_margin": 21.3, "rev_yoy": -0.7, "np_delta": -15.3, "revenue": 411.3}, {"store_id": "ST-021", "store_name": "西南二三21号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.1, "np_margin": 17.6, "rev_yoy": -6.4, "np_delta": -16.3, "revenue": 217.9}, {"store_id": "ST-022", "store_name": "华东新一22号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.77, "np_margin": 20.4, "rev_yoy": -2.8, "np_delta": -19.4, "revenue": 340.3}, {"store_id": "ST-023", "store_name": "华南二三23号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.23, "np_margin": 18.3, "rev_yoy": -4.7, "np_delta": -8.1, "revenue": 129.5}, {"store_id": "ST-024", "store_name": "华北新一24号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.34, "np_margin": 18.2, "rev_yoy": -4.6, "np_delta": -17.8, "revenue": 301.4}, {"store_id": "ST-025", "store_name": "西南一线25号店", "region": "西南大区", "city_tier": "一线城市", "rev_per_sqm": 3.2, "np_margin": 19.1, "rev_yoy": -4.6, "np_delta": -28.4, "revenue": 482.5}, {"store_id": "ST-026", "store_name": "华东新一26号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.38, "np_margin": 17.7, "rev_yoy": -3.4, "np_delta": -13.8, "revenue": 266.0}, {"store_id": "ST-027", "store_name": "华南二三27号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 1.89, "np_margin": 17.3, "rev_yoy": -4.7, "np_delta": -12.3, "revenue": 194.5}, {"store_id": "ST-028", "store_name": "华北新一28号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 3.0, "np_margin": 22.1, "rev_yoy": -4.3, "np_delta": -27.2, "revenue": 489.4}, {"store_id": "ST-029", "store_name": "西南二三29号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.18, "np_margin": 17.6, "rev_yoy": -2.2, "np_delta": -9.9, "revenue": 209.1}, {"store_id": "ST-030", "store_name": "华东一线30号店", "region": "华东大区", "city_tier": "一线城市", "rev_per_sqm": 3.85, "np_margin": 19.3, "rev_yoy": -6.7, "np_delta": -33.4, "revenue": 450.2}, {"store_id": "ST-031", "store_name": "华南二三31号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 1.98, "np_margin": 15.3, "rev_yoy": -3.1, "np_delta": -17.4, "revenue": 317.0}, {"store_id": "ST-032", "store_name": "华北新一32号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.36, "np_margin": 19.8, "rev_yoy": -4.5, "np_delta": -16.9, "revenue": 290.1}, {"store_id": "ST-033", "store_name": "西南二三33号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.35, "np_margin": 19.0, "rev_yoy": -2.2, "np_delta": -19.3, "revenue": 381.0}, {"store_id": "ST-034", "store_name": "华东新一34号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.43, "np_margin": 21.2, "rev_yoy": -2.1, "np_delta": -9.4, "revenue": 206.4}, {"store_id": "ST-035", "store_name": "华南一线35号店", "region": "华南大区", "city_tier": "一线城市", "rev_per_sqm": 3.36, "np_margin": 19.1, "rev_yoy": -3.5, "np_delta": -27.2, "revenue": 497.3}, {"store_id": "ST-036", "store_name": "华北新一36号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.8, "np_margin": 19.2, "rev_yoy": -3.5, "np_delta": -18.7, "revenue": 339.3}, {"store_id": "ST-037", "store_name": "西南二三37号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 1.98, "np_margin": 15.0, "rev_yoy": -3.4, "np_delta": -9.8, "revenue": 174.5}, {"store_id": "ST-038", "store_name": "华东新一38号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 3.14, "np_margin": 21.6, "rev_yoy": -1.2, "np_delta": -19.7, "revenue": 489.6}, {"store_id": "ST-039", "store_name": "华南二三39号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.31, "np_margin": 17.9, "rev_yoy": -2.2, "np_delta": -6.9, "revenue": 145.4}, {"store_id": "ST-040", "store_name": "华北一线40号店", "region": "华北大区", "city_tier": "一线城市", "rev_per_sqm": 3.11, "np_margin": 18.5, "rev_yoy": -3.0, "np_delta": -20.8, "revenue": 395.1}, {"store_id": "ST-041", "store_name": "西南二三41号店", "region": "西南大区", "city_tier": "二三线城市", "rev_per_sqm": 1.91, "np_margin": 15.5, "rev_yoy": -4.8, "np_delta": -16.6, "revenue": 258.2}, {"store_id": "ST-042", "store_name": "华东新一42号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.64, "np_margin": 18.8, "rev_yoy": -6.9, "np_delta": -29.1, "revenue": 380.2}, {"store_id": "ST-043", "store_name": "华南二三43号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 2.28, "np_margin": 17.2, "rev_yoy": -4.6, "np_delta": -13.2, "revenue": 207.7}, {"store_id": "ST-044", "store_name": "华北新一44号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.92, "np_margin": 21.5, "rev_yoy": -2.6, "np_delta": -9.6, "revenue": 181.3}, {"store_id": "ST-045", "store_name": "西南一线45号店", "region": "西南大区", "city_tier": "一线城市", "rev_per_sqm": 3.16, "np_margin": 18.2, "rev_yoy": -3.5, "np_delta": -10.3, "revenue": 183.4}, {"store_id": "ST-046", "store_name": "华东新一46号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.48, "np_margin": 20.6, "rev_yoy": -3.3, "np_delta": -17.1, "revenue": 315.1}, {"store_id": "ST-047", "store_name": "华南二三47号店", "region": "华南大区", "city_tier": "二三线城市", "rev_per_sqm": 1.9, "np_margin": 16.4, "rev_yoy": -1.9, "np_delta": -8.5, "revenue": 173.3}, {"store_id": "ST-048", "store_name": "华北新一48号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.56, "np_margin": 19.8, "rev_yoy": -4.4, "np_delta": -8.6, "revenue": 148.2}], "alerts": [{"store_id": "ST-016", "store_name": "华北新一16号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 3.13, "np_margin": 21.7, "rev_yoy": -5.8, "np_delta": -34.1, "revenue": 496.9}, {"store_id": "ST-030", "store_name": "华东一线30号店", "region": "华东大区", "city_tier": "一线城市", "rev_per_sqm": 3.85, "np_margin": 19.3, "rev_yoy": -6.7, "np_delta": -33.4, "revenue": 450.2}, {"store_id": "ST-042", "store_name": "华东新一42号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.64, "np_margin": 18.8, "rev_yoy": -6.9, "np_delta": -29.1, "revenue": 380.2}, {"store_id": "ST-025", "store_name": "西南一线25号店", "region": "西南大区", "city_tier": "一线城市", "rev_per_sqm": 3.2, "np_margin": 19.1, "rev_yoy": -4.6, "np_delta": -28.4, "revenue": 482.5}, {"store_id": "ST-028", "store_name": "华北新一28号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 3.0, "np_margin": 22.1, "rev_yoy": -4.3, "np_delta": -27.2, "revenue": 489.4}, {"store_id": "ST-035", "store_name": "华南一线35号店", "region": "华南大区", "city_tier": "一线城市", "rev_per_sqm": 3.36, "np_margin": 19.1, "rev_yoy": -3.5, "np_delta": -27.2, "revenue": 497.3}, {"store_id": "ST-018", "store_name": "华东新一18号店", "region": "华东大区", "city_tier": "新一线城市", "rev_per_sqm": 2.91, "np_margin": 21.1, "rev_yoy": -5.6, "np_delta": -26.6, "revenue": 381.7}, {"store_id": "ST-008", "store_name": "华北新一08号店", "region": "华北大区", "city_tier": "新一线城市", "rev_per_sqm": 2.53, "np_margin": 20.4, "rev_yoy": -6.7, "np_delta": -26.0, "revenue": 367.0}]};
+const tip = document.getElementById('tip');
+const showTip = (e, html) => {
+  tip.innerHTML = html; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 260) + 'px';
+  tip.style.top = Math.max(e.clientY - 40, 10) + 'px';
+};
+const hideTip = () => { tip.style.display = 'none'; };
+
+// 填充洞察条与 KPI
+const k = DATA.kpi;
+document.getElementById('ins-total').textContent = (k.total_rev_yoy >= 0 ? '+' : '') + k.total_rev_yoy + '%';
+document.getElementById('ins-sss').textContent = k.sss_rev_yoy + '%';
+document.getElementById('ins-np').textContent = k.sss_np_yoy + '%';
+
+const kpiCards = [
+  { label: '本季总盘营收（含新店）', val: k.total_rev.toLocaleString() + ' 万', sub: `新店贡献 ${k.new_store_rev} 万`, badge: `+${k.total_rev_yoy}%`, cls: 'up', cardCls: '' },
+  { label: '可比老店营收（48店 SSS）', val: k.sss_rev.toLocaleString() + ' 万', sub: '剔除 20 家新开店', badge: `${k.sss_rev_yoy}%`, cls: 'down', cardCls: 'warn' },
+  { label: '可比老店净利（SSS）', val: k.sss_np.toLocaleString() + ' 万', sub: '去年同期对比', badge: `${k.sss_np_yoy}%`, cls: 'down', cardCls: 'warn' },
+  { label: '可比老店净利率', val: k.sss_margin_ty + '%', sub: `去年同期 ${k.sss_margin_ly}%`, badge: `${(k.sss_margin_ty - k.sss_margin_ly).toFixed(1)} pct`, cls: 'down', cardCls: 'warn' },
+  { label: '老店营销费用率', val: k.mkt_ratio_ty + '%', sub: `去年同期 ${k.mkt_ratio_ly}%`, badge: `+${(k.mkt_ratio_ty - k.mkt_ratio_ly).toFixed(1)} pct`, cls: 'down', cardCls: 'accent' },
+];
+document.getElementById('kpiRow').innerHTML = kpiCards.map(c => `
+  <div class="kpi ${c.cardCls}">
+    <div class="kpi-label">${c.label}</div>
+    <div class="kpi-val">${c.val}</div>
+    <div class="kpi-sub"><span class="badge ${c.cls}">${c.badge}</span><span>${c.sub}</span></div>
+  </div>`).join('');
+
+// 1. 利润费用瀑布图
+(function drawWaterfall() {
+  const svg = document.getElementById('waterfallSvg');
+  const items = DATA.bridge;
+  const W = 680, H = 250, pad = { t: 24, r: 16, b: 44, l: 48 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  let running = 0;
+  const bars = items.map(it => {
+    if (it.type === 'base') { running = it.value; return { ...it, y0: 0, y1: it.value }; }
+    if (it.type === 'total') { return { ...it, y0: 0, y1: it.value }; }
+    const prev = running; running += it.value;
+    return { ...it, y0: Math.min(prev, running), y1: Math.max(prev, running) };
+  });
+  const maxY = Math.ceil(Math.max(...bars.map(b => b.y1)) / 50) * 50 + 30;
+  const yScale = v => pad.t + ch - (v / maxY) * ch;
+  const step = cw / bars.length, bw = Math.min(step * 0.56, 54);
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round(maxY * i / 4);
+    const y = yScale(v);
+    out += `<line class="grid-line" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}"/>`;
+    out += `<text class="axis-text" x="${pad.l - 8}" y="${y + 4}" text-anchor="end">${v}</text>`;
+  }
+  bars.forEach((b, i) => {
+    const x = pad.l + i * step + (step - bw) / 2;
+    const top = yScale(b.y1), bot = yScale(b.y0), h = Math.max(bot - top, 2);
+    const fill = b.type !== 'delta' ? '#257de0' : (b.value >= 0 ? '#00b894' : '#dc3c3d');
+    const txt = b.type === 'delta' ? (b.value >= 0 ? '+' + b.value : '' + b.value) : '' + b.value;
+    out += `<rect x="${x}" y="${top}" width="${bw}" height="${h}" rx="3" fill="${fill}"
+      data-tip="${b.label}：<b>${txt} 万元</b>"/>`;
+    out += `<text class="data-label" x="${x + bw/2}" y="${top - 6}" text-anchor="middle">${txt}</text>`;
+    const l1 = b.label.slice(0, 5), l2 = b.label.slice(5);
+    out += `<text class="axis-text" x="${x + bw/2}" y="${H - 22}" text-anchor="middle">${l1}</text>`;
+    if (l2) out += `<text class="axis-text" x="${x + bw/2}" y="${H - 8}" text-anchor="middle">${l2}</text>`;
+  });
+  svg.innerHTML = out;
+  svg.querySelectorAll('rect').forEach(r => {
+    r.addEventListener('mousemove', e => showTip(e, r.dataset.tip));
+    r.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+// 2. 12 周营收折线图
+(function drawTrend() {
+  const svg = document.getElementById('trendSvg');
+  const rows = DATA.weekly;
+  const W = 640, H = 250, pad = { t: 22, r: 54, b: 32, l: 46 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  const minY = Math.floor(Math.min(...rows.map(r => Math.min(r.ty_sss, r.ly_sss))) / 20) * 20 - 10;
+  const maxY = Math.ceil(Math.max(...rows.map(r => r.ty_total)) / 20) * 20 + 10;
+  const xScale = i => pad.l + (i / (rows.length - 1)) * cw;
+  const yScale = v => pad.t + ch - ((v - minY) / (maxY - minY)) * ch;
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round(minY + (maxY - minY) * i / 4);
+    const y = yScale(v);
+    out += `<line class="grid-line" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}"/>`;
+    out += `<text class="axis-text" x="${pad.l - 8}" y="${y + 4}" text-anchor="end">${v}</text>`;
+  }
+  rows.forEach((r, i) => {
+    if (i % 2 === 0 || i === rows.length - 1)
+      out += `<text class="axis-text" x="${xScale(i)}" y="${H - 10}" text-anchor="middle">${r.week}</text>`;
+  });
+  const series = [
+    { key: 'ly_sss', color: '#94a3b8', dash: '4,3', label: '去年老店' },
+    { key: 'ty_sss', color: '#f47230', dash: '', label: '今年老店' },
+    { key: 'ty_total', color: '#257de0', dash: '', label: '今年总盘' },
+  ];
+  series.forEach(s => {
+    const pts = rows.map((r, i) => `${xScale(i)},${yScale(r[s.key])}`).join(' ');
+    out += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-dasharray="${s.dash}" points="${pts}"/>`;
+    const last = rows[rows.length - 1];
+    out += `<text class="data-label" x="${xScale(rows.length - 1) + 6}" y="${yScale(last[s.key]) + 4}">${last[s.key]}</text>`;
+    rows.forEach((r, i) => {
+      out += `<circle cx="${xScale(i)}" cy="${yScale(r[s.key])}" r="4" fill="${s.color}" stroke="#fff" stroke-width="1.5"
+        data-tip="${r.week} ${s.label}：<b>${r[s.key]} 万元</b>"/>`;
+    });
+  });
+  svg.innerHTML = out;
+  svg.querySelectorAll('circle').forEach(c => {
+    c.addEventListener('mousemove', e => showTip(e, c.dataset.tip));
+    c.addEventListener('mouseleave', hideTip);
+  });
+})();
+
+// 3 & 4. 门店坪效散点图 + 预警表（支持大区联动筛选）
+const tierColor = { '一线城市': '#257de0', '新一线城市': '#f47230', '二三线城市': '#00b894' };
+function renderFiltered(region) {
+  const pts = region === 'ALL' ? DATA.scatter : DATA.scatter.filter(d => d.region === region);
+  const svg = document.getElementById('scatterSvg');
+  const W = 680, H = 255, pad = { t: 18, r: 24, b: 36, l: 48 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  const xs = DATA.scatter.map(d => d.rev_per_sqm), ys = DATA.scatter.map(d => d.np_margin);
+  const minX = Math.floor(Math.min(...xs) * 10) / 10 - 0.1, maxX = Math.ceil(Math.max(...xs) * 10) / 10 + 0.1;
+  const minY = Math.floor(Math.min(...ys) / 5) * 5 - 2, maxY = Math.ceil(Math.max(...ys) / 5) * 5 + 2;
+  const avgX = xs.reduce((a,b)=>a+b,0)/xs.length, avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
+  const xS = v => pad.l + ((v - minX) / (maxX - minX)) * cw;
+  const yS = v => pad.t + ch - ((v - minY) / (maxY - minY)) * ch;
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = minY + (maxY - minY) * i / 4;
+    const y = yS(v);
+    out += `<line class="grid-line" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}"/>`;
+    out += `<text class="axis-text" x="${pad.l - 8}" y="${y + 4}" text-anchor="end">${v.toFixed(0)}%</text>`;
+  }
+  for (let i = 0; i <= 4; i++) {
+    const v = minX + (maxX - minX) * i / 4;
+    out += `<text class="axis-text" x="${xS(v)}" y="${H - 12}" text-anchor="middle">${v.toFixed(1)}万/㎡</text>`;
+  }
+  // 均值参考线
+  out += `<line x1="${xS(avgX)}" y1="${pad.t}" x2="${xS(avgX)}" y2="${pad.t+ch}" stroke="#94a3b8" stroke-dasharray="4,3"/>`;
+  out += `<line x1="${pad.l}" y1="${yS(avgY)}" x2="${W-pad.r}" y2="${yS(avgY)}" stroke="#94a3b8" stroke-dasharray="4,3"/>`;
+  out += `<text class="axis-text" x="${W-pad.r-4}" y="${yS(avgY)-5}" text-anchor="end">净利率均值 ${avgY.toFixed(1)}%</text>`;
+  pts.forEach(d => {
+    const fill = tierColor[d.city_tier] || '#257de0';
+    out += `<circle cx="${xS(d.rev_per_sqm)}" cy="${yS(d.np_margin)}" r="5.5" fill="${fill}" fill-opacity="0.88" stroke="#fff" stroke-width="1.6"
+      data-tip="<b>${d.store_name}</b>（${d.city_tier}）<br>季度坪效：${d.rev_per_sqm} 万/㎡<br>净利率：${d.np_margin}% ｜ 营收同比：${d.rev_yoy}%<br>净利同比变动：${d.np_delta} 万"/>`;
+  });
+  svg.innerHTML = out;
+  svg.querySelectorAll('circle').forEach(c => {
+    c.addEventListener('mousemove', e => showTip(e, c.dataset.tip));
+    c.addEventListener('mouseleave', hideTip);
+  });
+
+  const alerts = [...pts].sort((a, b) => a.np_delta - b.np_delta).slice(0, 8);
+  document.getElementById('alertBody').innerHTML = alerts.map(a => `
+    <tr>
+      <td><strong>${a.store_name}</strong></td>
+      <td>${a.region.slice(0,2)} · ${a.city_tier.slice(0,3)}</td>
+      <td class="num">${a.revenue}万</td>
+      <td class="num ${a.rev_yoy < 0 ? 'neg' : 'pos'}">${a.rev_yoy}%</td>
+      <td class="num">${a.np_margin}%</td>
+      <td class="num neg">${a.np_delta}万</td>
+    </tr>`).join('');
+}
+document.getElementById('regionFilter').addEventListener('change', e => renderFiltered(e.target.value));
+renderFiltered('ALL');
+</script>
+</body>
+</html>
