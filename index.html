@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黄文浩 · 数据分析与数据产品交互式作品集（2026）</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --border: #dbe3ec;
+  --navy: #0f2942;
+  --blue: #257de0;
+  --aqua: #00b894;
+  --text: #191919;
+  --muted: #5a6675;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  line-height: 1.55;
+}
+.hero {
+  background: linear-gradient(135deg, #0f2942 0%, #1b4673 100%);
+  color: #fff; padding: 42px 24px 36px;
+}
+.hero-inner { max-width: 1180px; margin: 0 auto; }
+.hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 0.5px; }
+.hero p { margin: 0 0 16px; color: #cbd5e1; font-size: 14.5px; max-width: 820px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.tag {
+  background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.22);
+  color: #f1f5f9; padding: 4px 11px; border-radius: 99px; font-size: 12px;
+}
+.hero-meta { font-size: 13px; color: #e2e8f0; display: flex; gap: 20px; flex-wrap: wrap; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 26px 24px 48px; }
+.nav-strip {
+  background: #fff; border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 18px; margin-bottom: 24px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+}
+.nav-item strong { display: block; color: var(--navy); font-size: 13px; margin-bottom: 2px; }
+.nav-item span { font-size: 12px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 4px 16px rgba(15, 41, 66, 0.05);
+}
+.card.wide { grid-column: 1 / -1; }
+.card-img {
+  width: 100%; background: #fff; border-bottom: 1px solid #eef2f6;
+  padding: 10px; text-align: center;
+}
+.card-img img {
+  width: 100%; max-height: 360px; object-fit: contain; display: block; margin: 0 auto; cursor: zoom-in;
+}
+.card.wide .card-img img { max-height: 440px; }
+.card-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+.badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.badge {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+  background: #eaf3fd; color: #1757ac;
+}
+.badge.live { background: #e6f7f2; color: #007a60; }
+.badge.real { background: #fff3e6; color: #b84a0b; }
+.card h2 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
+.card p { margin: 0 0 12px; font-size: 13px; color: var(--muted); flex: 1; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700;
+  text-decoration: none; border: 1px solid transparent;
+}
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1b64be; }
+.btn-ghost { background: #f8fafc; color: var(--navy); border-color: #cbd5e1; }
+.btn-ghost:hover { background: #eef2f6; }
+footer {
+  text-align: center; color: var(--muted); font-size: 12px; padding: 20px;
+  border-top: 1px solid var(--border); margin-top: 32px;
+}
+@media (max-width: 860px) {
+  .grid, .nav-strip { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <h1>黄文浩 · 数据分析与数据产品交互式作品集</h1>
+    <p>应用统计学本科｜聚焦经营分析、广告/增长因果实验、供应链预测建模、数据产品 PRD 设计及 2026 AI+Data 自动化工作流。全部作品使用真实公开数据或全脱敏/合成演示数据，100% 可复现、零涉密。</p>
+    <div class="tags">
+      <span class="tag">经营分析 &amp; 利润费用桥</span>
+      <span class="tag">A/B 实验 · CUPED · Uplift</span>
+      <span class="tag">真实脏数据治理 (54万行)</span>
+      <span class="tag">AI 防幻觉智能周报流水线</span>
+      <span class="tag">数据产品 PRD &amp; 交互原型</span>
+      <span class="tag">DuckDB / TiDB / Python / BI</span>
+    </div>
+    <div class="hero-meta">
+      <span>期望城市：成都</span>
+      <span>手机：18308275128</span>
+      <span>邮箱：18302875128@163.com</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="nav-strip">
+    <div class="nav-item"><strong>招经营分析 / 商业分析</strong><span>优先体验作品 ② 与 ③（利润桥、SSS、真实脏数据）</span></div>
+    <div class="nav-item"><strong>招广告 / 增长 / 营销分析</strong><span>优先体验作品 ① 与 ⑤（广告监控原型、CUPED/Uplift）</span></div>
+    <div class="nav-item"><strong>招数据产品 / BI / AI数据</strong><span>优先体验作品 ①、④ 与 ⑦（PRD原型、AI防幻觉、SQL质检）</span></div>
+    <div class="nav-item"><strong>招供应链 / 建模预测</strong><span>优先体验作品 ⑥（156周时序预测与动态安全库存）</span></div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-img"><a href="demos/asin_monitor.html" target="_blank"><img src="images/01_proto.png" alt="ASIN监控原型"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge live">在线可交互 Demo</span><span class="badge">数据产品 PRD</span></div>
+        <h2>① 《ASIN 广告监控与接入管理》脱敏数据产品原型</h2>
+        <p>主导撰写 PRD 并输出高保真交互原型：以 shopid+asin 为唯一主粒度，横向隔离运营人工与三类自动化广告，内置接入状态机、不接入原因留痕、并发乐观锁及 7/14/30 天周期联动刷新。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="demos/asin_monitor.html" target="_blank">打开在线交互原型 ↗</a>
+          <a class="btn btn-ghost" href="images/01_proto.png" target="_blank">查看高清大图</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-img"><a href="demos/retail_cockpit.html" target="_blank"><img src="images/02_retail.png" alt="连锁零售经营驾驶舱"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge live">在线可交互 Demo</span><span class="badge">跨行业经营分析</span></div>
+        <h2>② 全渠道连锁零售经营诊断与利润费用桥驾驶舱</h2>
+        <p>覆盖 4 大区 68 家门店（48 可比老店 SSS + 20 新店）：穿透总盘 +23.8% 增长表象，定位老店净利 -22.4% 侵蚀链路（闭合瀑布桥），支持大区联动筛选、四象限坪效散点悬停与 Top 8 高危门店清单。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="demos/retail_cockpit.html" target="_blank">打开交互经营驾驶舱 ↗</a>
+          <a class="btn btn-ghost" href="images/02_retail.png" target="_blank">查看高清大图</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-img"><a href="images/06_uci_real.png" target="_blank"><img src="images/06_uci_real.png" alt="UCI真实脏数据"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge real">真实公开 54.19 万行脏数据</span><span class="badge">非参数统计</span></div>
+        <h2>③ 真实公开脏数据实战：UCI 跨国零售治理与留存归因</h2>
+        <p>基于真实英国/欧盟 37 国交易账单（UCI ID 352），执行 5 层脏数据审计（核算真实退货率 8.72%、显式剥离 14.7% 匿名散客双口径），在偏度 70.4 的右偏长尾下用 Mann-Whitney U + 2,000 次 Bootstrap 检出海外客单显著优势。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="images/06_uci_real.png" target="_blank">查看 4 面板高清图 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-img"><a href="demos/ai_pipeline_audit.html" target="_blank"><img src="images/07_ai_pipeline.png" alt="AI防幻觉智能周报"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge live">在线可交互审计台</span><span class="badge">2026 AI + Data 工程</span></div>
+        <h2>④ AI 驱动的防幻觉自动化经营归因与智能周报流水线</h2>
+        <p>落地“DuckDB 确定性算子 + 4项数据硬质检 → 冻结事实 JSON → 受控 LLM 生成 → 自动化数字回查门禁”四段架构，对照压测成功拦截 Naive AI 4 处数字幻觉，Grounded 方案 13/13 数值 100% 精准溯源放行。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="demos/ai_pipeline_audit.html" target="_blank">打开防幻觉审计台 ↗</a>
+          <a class="btn btn-ghost" href="images/07_ai_pipeline.png" target="_blank">查看高清大图</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-img"><a href="images/03_ab_uplift.png" target="_blank"><img src="images/03_ab_uplift.png" alt="AB实验与Uplift"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge">A/B 实验 &amp; 因果推断</span><span class="badge">Uplift 建模</span></div>
+        <h2>⑤ 互联网大促优惠券 A/B 实验全流程与 Uplift 评估</h2>
+        <p>N=8 万用户实验：通过 SRM 与 AA 校验，CUPED 使方差缩减 14.9%，护栏退款率无恶化；揭露全量发券补贴老客反亏 -3.25 万陷阱，用 T-Learner 圈选 Top 40% 摇摆客扭亏为盈 +2.16 万（省券成本 70.9%）。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="images/03_ab_uplift.png" target="_blank">查看 4 面板高清图 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-img"><a href="images/04_forecast.png" target="_blank"><img src="images/04_forecast.png" alt="需求预测与安全库存"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge">时间序列预测</span><span class="badge">供应链运筹优化</span></div>
+        <h2>⑥ 多品类零售需求预测与动态安全库存补货优化</h2>
+        <p>156 周 × 4 大零售品类严格样本外 20 周回测，平均 WAPE 由基线 10.9% 降至 5.2%（全品类胜出）；将残差分布与分级服务水平转化为动态安全库存，库存占用资金下降 27.7% 且大促/爆品 0 缺货。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="images/04_forecast.png" target="_blank">查看 4 面板高清图 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card wide">
+      <div class="card-img"><a href="demos/sql_suite.html" target="_blank"><img src="images/05_sql.png" alt="生产级SQL套件"></a></div>
+      <div class="card-body">
+        <div class="badge-row"><span class="badge live">在线代码与结果展示页</span><span class="badge">DuckDB 实跑校验</span><span class="badge">全岗位通用硬通货</span></div>
+        <h2>⑦ 生产级 SQL 高阶业务分析与发布前自动化数据质检套件</h2>
+        <p>涵盖 5 大生产高频防坑与治理场景：1:N 多表防 JOIN 膨胀两级预聚合（直连虚增 4 倍 vs 精确还原）、Gaps &amp; Islands 连续活跃识别、月度同期群留存与 LTV 回本、GMV 多维贡献度拆解及 4 项上线前自动化质量门禁（全 PASS）。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="demos/sql_suite.html" target="_blank">打开 SQL 代码与实跑结果页 ↗</a>
+          <a class="btn btn-ghost" href="images/05_sql.png" target="_blank">查看高清大图</a>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer>黄文浩 · 2026 数据分析与数据产品作品集 ｜ 全脱敏/公开数据演示 · 无涉密信息</footer>
+</body>
+</html>
